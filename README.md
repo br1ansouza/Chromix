@@ -2,9 +2,9 @@
 
 # Chromix
 
-**Puzzle Ball Sort para Android, com identidade gaúcha.**
+**Quebra-cabeça de cores para Android com identidade gaúcha.**
 
-Organize bolinhas coloridas em frascos até cada frasco conter uma única cor.
+Organize as porcas coloridas até completar cada pino com uma única cor.
 Fases infinitas geradas na hora, todas validadas por um solver antes de chegar em você.
 
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
@@ -20,7 +20,7 @@ Fases infinitas geradas na hora, todas validadas por um solver antes de chegar e
 
 <table>
   <tr>
-    <td align="center"><img src="docs/home.jpg" width="200" alt="Tela inicial" /><br /><sub><b>Início</b><br />Logo e nível atual</sub></td>
+    <td align="center"><img src="docs/home.jpg" width="200" alt="Tela inicial" /><br /><sub><b>Início</b><br />Demonstração de cinco jogadas</sub></td>
     <td align="center"><img src="docs/niveis.jpg" width="200" alt="Seleção de níveis" /><br /><sub><b>Níveis</b><br />Progressão linear, sem limite</sub></td>
     <td align="center"><img src="docs/tabuleiro.jpg" width="200" alt="Tabuleiro no nível 51" /><br /><sub><b>Tabuleiro</b><br />Seleção no nível 51</sub></td>
     <td align="center"><img src="docs/vitoria.gif" width="200" alt="Tela de vitória" /><br /><sub><b>Vitória</b><br />Fogos e chimarrão</sub></td>
@@ -41,21 +41,23 @@ Para atualizar, toque em **Atualizar app** na tela inicial. O Chromix consulta a
 
 ## Como jogar
 
-Toque num frasco para levantar a bolinha do topo (click + vibração sutil), depois toque no destino. O movimento vale se o destino estiver vazio ou com bolinha da mesma cor no topo (e não estiver cheio). A bolinha voa em arco até o lugar. Movimento inválido dá shake no frasco; frasco completo fica travado. Se o tabuleiro ficar sem saída, o jogo avisa pra desfazer ou reiniciar. Vença quando todo frasco estiver vazio ou completo com uma cor só: "Bah, tri massa!".
+Toque no pino de origem para soltar a porca de cima. Escolha um pino vazio ou com a mesma cor no topo e espaço livre. As porcas consecutivas da mesma cor se movem juntas até preencher o espaço disponível. Cada uma gira ao descer, com sons distintos de rosca e encaixe. Os pinos completos ficam travados.
+
+A abertura mostra uma partida curta com 16 porcas em cinco pinos. Com o som ligado, os efeitos tocam em volume reduzido na primeira passagem. O botão de som no tabuleiro também silencia a abertura.
 
 - **Undo** e **reset** ilimitados, sem custo
-- **Tubo extra de emergência**: segure o botão de vibração por 3 segundos ou toque nele 6 vezes rapidamente (1 por partida)
+- **Pino extra de emergência**: segure o botão de vibração por 3 segundos ou toque nele 6 vezes rapidamente (1 por partida)
 - **Toggles no HUD**: som e vibração, salvos entre sessões
 - **Tela de níveis**: progressão linear, concluídos com check, nível atual destacado
-- **Dificuldade** gradual, com dois tubos vazios e uma fase com uma cor a menos a cada cinco níveis a partir do 30.
+- **Dificuldade** gradual, com dois pinos vazios e uma fase com uma cor a menos a cada cinco níveis a partir do 30.
 
 ## Como o jogo evita fases com uma única saída
 
-Cada nível tem uma semente fixa. O gerador distribui grupos de bolinhas, descarta tubos já completos e verifica se há mistura suficiente. Em seguida, simula partidas com as mesmas regras de movimento em grupo usadas no tabuleiro. Ele tenta juntar grupos inteiros da mesma cor antes de usar um tubo vazio.
+Cada nível tem uma semente fixa. O gerador distribui grupos de porcas, descarta pinos já completos e verifica se há mistura suficiente. Em seguida, simula partidas com as mesmas regras de movimento em grupo usadas no tabuleiro. Ele tenta juntar grupos inteiros da mesma cor antes de usar um pino vazio.
 
-Uma fase só entra no jogo quando **três tubos de origem diferentes** permitem chegar à vitória sem desfazer e sem o tubo secreto. Trocar apenas o destino entre os dois vazios não conta como uma abertura nova. Ainda é possível ficar sem saída durante a partida.
+Uma fase só entra no jogo quando **três pinos de origem diferentes** permitem chegar à vitória sem desfazer e sem o pino secreto. Trocar apenas o destino entre os dois vazios não conta como uma abertura nova. Ainda é possível ficar sem saída durante a partida.
 
-A capacidade começa em quatro bolinhas. A partir do nível 32, pode chegar a cinco e, a partir do 72, a seis. Cada espaço adicional reduz em uma a quantidade de cores. Assim, tubos de quatro, cinco e seis bolinhas têm no máximo dez, nove e oito cores, respectivamente.
+A capacidade começa em quatro porcas. A partir do nível 32, pode chegar a cinco e, a partir do 72, a seis. Cada espaço adicional reduz em uma a quantidade de cores. Assim, pinos de quatro, cinco e seis porcas têm no máximo dez, nove e oito cores, respectivamente.
 
 O teste de regressão reproduz as três soluções de cada nível de 1 a 9.999. A geração continua sob demanda além da grade inicial.
 
@@ -80,11 +82,11 @@ app/src/main/java/com/br1ansouza/chromix/
 ├── ui/
 │   ├── home/    # Tela inicial: logo, nível atual e atualização pelo GitHub
 │   ├── game/    # Tabuleiro Canvas, animações (voo Bézier, shake, pulso, lift),
-│   │            # HUD, vitória no pampa e bolinhas de vidro
+│   │            # HUD, vitória no pampa e porcas esmaltadas
 │   ├── levels/  # Grade de níveis (9999+ exibidos, geração sob demanda)
 │   ├── haptics/ # GameHaptics (seleção 10ms, válido 12ms, erro 30ms,
-│   │            # tubo completo 40ms, vitória em waveform duplo)
-│   ├── sound/   # GameSounds (click de seleção, chime de vitória)
+│   │            # pino completo 40ms, vitória em waveform duplo)
+│   ├── sound/   # GameSounds (soltura, rosca, encaixe, bloqueio e vitória)
 │   └── theme/   # Tema dark fixo com acentos da paleta RS
 └── viewmodel/   # GameViewModel (estado, undo, eventos)
 ```

@@ -1,6 +1,6 @@
 # Chromix — Contexto do projeto
 
-Jogo Android nativo de puzzle "Ball Sort": mover bolinhas coloridas entre frascos até cada frasco ter uma cor só. App pessoal, local, offline. Sem backend, sem anúncios, sem contas, sem música de fundo. O botão de atualização consulta o GitHub sob demanda.
+Jogo Android nativo de organização de porcas coloridas em pinos rosqueados. O domínio mantém os nomes originais Ball e Tube. App pessoal, local, offline. Sem backend, sem anúncios, sem contas, sem música de fundo. O botão de atualização consulta o GitHub sob demanda.
 
 ## Regras de workflow (Git)
 
@@ -18,15 +18,15 @@ Jogo Android nativo de puzzle "Ball Sort": mover bolinhas coloridas entre frasco
 
 ## Regras de produto (resumo da especificação)
 
-- **Mecânica**: mover bolinha do topo de um frasco para outro apenas se o destino estiver vazio ou tiver bolinha do topo da mesma cor, e não estiver cheio. Frasco completo (cheio de uma cor só) fica travado — não pode mais ser origem. Vitória quando todo frasco está vazio ou cheio de uma cor só.
-- **Fases infinitas**: distribuição totalmente aleatória das bolinhas, validada pelo solver de domínio (`Solver.kt`, mesma semântica de movimento em grupo do jogador); tabuleiro insolúvel ou trivial é rejeitado e regenerado. Determinística: `Random(levelNumber * 1000 + attempt)`. Beco sem saída em jogo dispara aviso no HUD (undo/reset).
-- **Curva de dificuldade**: sempre dois vazios. Até 10 cores com capacidade 4, 9 com 5 e 8 com 6. A partir do nível 30, uma cor a menos a cada cinco níveis. O gerador exige três vitórias por origens distintas usando movimentos em grupo, sem tubo extra ou undo.
-- **Telas**: três — inicial (logo + Iniciar), jogo e seleção de níveis (grid sob demanda, progressão linear). Sem tela de configurações: toggles de som e vibração no HUD. Válvula de escape: segurar o botão de vibração por 3s ou tocar nele seis vezes rapidamente adiciona um tubo vazio extra (1 por fase, não persiste entre fases).
-- **UX**: animação de voo em arco (~200–280ms, FastOutSlowInEasing), shake em movimento inválido, pulso em tubo completo, overlay de vitória com avanço automático, transições ~200ms. Geração de fase < 50ms, sem loading.
-- **Haptics**: válido 10–15ms, inválido 30ms, tubo completo 40ms, vitória waveform duplo. Respeitar toggle salvo.
-- **Som**: efeitos curtos via SoundPool (click seleção WAV, chime vitória mp3), toggle próprio. Sem música.
+- **Mecânica**: mover porca do topo de um pino para outro apenas se o destino estiver vazio ou tiver porca do topo da mesma cor, e não estiver cheio. Pino completo (cheio de uma cor só) fica travado — não pode mais ser origem. Vitória quando todo pino está vazio ou cheio de uma cor só.
+- **Fases infinitas**: distribuição totalmente aleatória das porcas, validada pelo solver de domínio (`Solver.kt`, mesma semântica de movimento em grupo do jogador); tabuleiro insolúvel ou trivial é rejeitado e regenerado. Determinística: `Random(levelNumber * 1000 + attempt)`. Beco sem saída em jogo dispara aviso no HUD (undo/reset).
+- **Curva de dificuldade**: sempre dois vazios. Até 10 cores com capacidade 4, 9 com 5 e 8 com 6. A partir do nível 30, uma cor a menos a cada cinco níveis. O gerador exige três vitórias por origens distintas usando movimentos em grupo, sem pino extra ou undo.
+- **Telas**: três — inicial (letreiro e partida animada de cinco movimentos), jogo e seleção de níveis (grid sob demanda, progressão linear). Sem tela de configurações: toggles de som e vibração no HUD. Válvula de escape: segurar o botão de vibração por 3s ou tocar nele seis vezes rapidamente adiciona um pino vazio extra (1 por fase, não persiste entre fases).
+- **UX** A peça percorre o arco até o pino, gira e assenta em 420 ms. O intervalo entre peças é de 110 ms. O jogador escolhe o próximo nível após a vitória.
+- **Haptics**: válido 10–15ms, inválido 30ms, pino completo 40ms, vitória waveform duplo. Respeitar toggle salvo.
+- **Som**: efeitos curtos via SoundPool (soltura, rosca, encaixe e erro em WAV, vitória em MP3), toggle próprio. Sem música.
 - **Persistência**: DataStore Preferences — `currentLevel`, `bestLevelReached`, `vibrationEnabled`, `soundEnabled`.
-- **Visual**: céu noturno e coxilhas do pampa. Acentos turquesa e dourado. Bolinhas de vidro sem símbolos. Brilho discreto na origem selecionada, sem pistas de destino. Vitória em tela cheia com cenário do pampa e chimarrão animado.
+- **Visual**: céu noturno e coxilhas do pampa. Acentos turquesa e dourado. Porcas hexagonais esmaltadas sem símbolos. Brilho discreto na origem selecionada, sem pistas de destino. Vitória em tela cheia com cenário do pampa e chimarrão animado.
 ## Regras técnicas
 
 - Kotlin nativo + Jetpack Compose, MVVM (ViewModel + StateFlow). minSdk 24, target SDK estável mais recente. Gradle Kotlin DSL.
