@@ -1,6 +1,11 @@
 package com.br1ansouza.chromix.ui.game
 
-import android.os.Build
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
@@ -47,6 +52,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -67,10 +73,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.ImageLoader
-import coil.compose.AsyncImage
-import coil.decode.GifDecoder
-import coil.decode.ImageDecoderDecoder
 import com.br1ansouza.chromix.R
 import com.br1ansouza.chromix.domain.GameState
 import com.br1ansouza.chromix.ui.haptics.GameHaptics
@@ -491,30 +493,23 @@ private fun WinOverlay(
                             modifier = Modifier.padding(vertical = 4.dp),
                         )
                     }
-                    // Chimarrão animado espiando na diagonal do canto do botão.
-                    val gifContext = LocalContext.current
-                    val gifLoader = remember {
-                        ImageLoader.Builder(gifContext)
-                            .components {
-                                if (Build.VERSION.SDK_INT >= 28) {
-                                    add(ImageDecoderDecoder.Factory())
-                                } else {
-                                    add(GifDecoder.Factory())
-                                }
-                            }
-                            .build()
+                    // Os dois quadros do GIF original (docs/mate.gif), 200 ms cada.
+                    // O primeiro já aparece com o cartão, mesmo sem animações no Android.
+                    val mate = rememberInfiniteTransition(label = "Chimarrão").animateFloat(
+                        0f, 2f,
+                        infiniteRepeatable(tween(400, easing = LinearEasing)),
+                        label = "Quadro da cuia",
+                    )
+                    val frame by remember(mate) {
+                        derivedStateOf { if (mate.value < 1f) R.drawable.mate_1 else R.drawable.mate_2 }
                     }
-                    DisposableEffect(gifLoader) {
-                        onDispose { gifLoader.shutdown() }
-                    }
-                    AsyncImage(
-                        model = "android.resource://${gifContext.packageName}/${R.raw.mate}",
-                        imageLoader = gifLoader,
-                        contentDescription = null,
+                    Image(
+                        painter = painterResource(frame),
+                        contentDescription = "Chimarrão",
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .offset(x = 10.dp, y = 16.dp)
-                            .size(width = 42.dp, height = 64.dp)
+                            .size(width = 50.dp, height = 76.dp)
                             .rotate(14f)
                             .zIndex(1f),
                     )
