@@ -27,7 +27,7 @@ import kotlin.random.Random
 fun Modifier.nightSky() = pampa(night = true)
 
 @Composable
-fun Modifier.pampa(night: Boolean = false): Modifier {
+fun Modifier.pampa(night: Boolean = false, celebration: Boolean = false): Modifier {
     // Só o desenho lê o relógio. A composição e o layout do jogo ficam estáveis.
     val clock = rememberInfiniteTransition(label = "Vento do pampa")
     val cycle = clock.animateFloat(
@@ -36,16 +36,27 @@ fun Modifier.pampa(night: Boolean = false): Modifier {
     return graphicsLayer().drawWithCache {
         val w = size.width
         val h = size.height
-        val ridge = h * if (night) 0.85f else 0.44f
+        val ridge = h * when {
+            night -> 0.85f
+            celebration -> 0.48f
+            else -> 0.44f
+        }
+        val scale = minOf(w, h * 0.62f)
         val sky = if (night) Brush.verticalGradient(
             0f to Color(0xFF07152D), 0.54f to Color(0xFF11283D),
             0.86f to Color(0xFF254456), 1f to Color(0xFF081320),
+        ) else if (celebration) Brush.verticalGradient(
+            0f to Color(0xFF081537), 0.22f to Color(0xFF373562),
+            0.35f to Color(0xFFB45065), 0.47f to Color(0xFFFFB856),
+            0.64f to Color(0xFF101D30),
         ) else Brush.verticalGradient(
             0f to Color(0xFF07132F), 0.19f to Color(0xFF284969),
             0.32f to Color(0xFFAD5C65), 0.44f to Color(0xFFFFAE59),
             0.6f to Color(0xFF142838),
         )
-        val sun = Offset(w * 0.16f, ridge - w * 0.067f)
+        val sunRadius = scale * if (celebration) 0.106f else 0.066f
+        val sun = if (celebration) Offset(w * 0.35f, ridge - sunRadius * 0.45f)
+            else Offset(w * 0.16f, ridge - sunRadius)
         val halo = Brush.radialGradient(
             listOf(Color(0xAFFFF48A), Color(0x66FF863F), Color.Transparent), sun, w * 0.4f,
         )
@@ -69,7 +80,7 @@ fun Modifier.pampa(night: Boolean = false): Modifier {
         val ink = Color(0xFF061222)
         val path = Path()
         onDrawBehind {
-            val phase = cycle.value
+            val phase = cycle.value + if (celebration) 0.12f else 0f
             val a = phase * (2 * PI).toFloat()
             drawRect(sky)
             stars.forEachIndexed { i, point ->
@@ -81,7 +92,7 @@ fun Modifier.pampa(night: Boolean = false): Modifier {
             }
             if (!night) {
                 drawCircle(halo, w * 0.4f, sun)
-                drawCircle(Color(0xFFFFE4A0), w * 0.066f, sun)
+                drawCircle(Color(0xFFFFE4A0), sunRadius, sun)
                 // Faixas finas de nuvens atravessam o disco solar.
                 repeat(13) { i ->
                     val x = ((phase + i * 0.38f) % 1f * 1.55f - 0.4f) * w
@@ -92,7 +103,7 @@ fun Modifier.pampa(night: Boolean = false): Modifier {
                 // Bando de quero-queros, com batidas de asa defasadas.
                 repeat(5) { i ->
                     val x = (1.25f - ((phase * 2 + 0.19f) % 1f) * 1.6f + i * 0.055f) * w
-                    val y = ridge * 0.72f + sin(a * 4 + i) * w * 0.02f - i * w * 0.017f
+                    val y = ridge * (if (celebration) 0.79f else 0.72f) + sin(a * 4 + i) * w * 0.02f - i * w * 0.017f
                     val wing = w * (0.012f + 0.006f * cos(i.toFloat()))
                     val flap = wing * sin(a * 62 + i * 1.7f)
                     path.reset()
@@ -115,7 +126,24 @@ fun Modifier.pampa(night: Boolean = false): Modifier {
             }
             hills.forEachIndexed { i, hill ->
                 drawPath(hill, Color(layers[i]))
-                if (i == 0 && !night) windmill(Offset(w * 0.87f, ridge + h * 0.025f), phase)
+                if (i == 0 && !night) windmill(
+                    Offset(w * (if (celebration) 0.81f else 0.87f), ridge + h * 0.025f), phase,
+                )
+                if (i == 2 && celebration) {
+                    // Cerca em perspectiva na coxilha mais próxima.
+                    val start = Offset(0f, ridge + h * 0.007f)
+                    val end = Offset(w * 0.57f, ridge + h * 0.087f)
+                    for (j in 0..8) {
+                        val t = j / 8f
+                        val top = start + (end - start) * t
+                        drawLine(ink, top, top + Offset(0f, scale * (0.16f - 0.08f * t)),
+                            scale * (0.013f - t * 0.009f), StrokeCap.Round)
+                    }
+                    for (j in 1..2) {
+                        val drop = scale * j * 0.025f
+                        drawLine(ink, start + Offset(0f, drop), end + Offset(0f, drop * 0.45f), 1.dp.toPx())
+                    }
+                }
             }
             // Vaga-lumes sobem entre as hastes de capim.
             lights.forEachIndexed { i, origin ->
@@ -141,7 +169,7 @@ fun Modifier.pampa(night: Boolean = false): Modifier {
 }
 
 private fun DrawScope.windmill(base: Offset, phase: Float) {
-    val r = size.width * 0.062f
+    val r = minOf(size.width, size.height * 0.62f) * 0.062f
     val hub = base - Offset(0f, r * 2.5f)
     val steel = Color(0xFF292339)
     for (side in -1..1 step 2) {

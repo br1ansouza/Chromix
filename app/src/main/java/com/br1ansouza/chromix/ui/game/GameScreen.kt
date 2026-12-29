@@ -14,12 +14,15 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import com.br1ansouza.chromix.ui.theme.pampa
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -159,10 +162,9 @@ fun GameScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .nightSky()
-            .safeDrawingPadding(),
+            .nightSky(),
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
             GameHud(
                 levelNumber = state.levelNumber,
                 vibrationEnabled = state.vibrationEnabled,
@@ -213,6 +215,7 @@ fun GameScreen(
             exit = fadeOut(tween(150)),
             modifier = Modifier
                 .align(Alignment.TopCenter)
+                .safeDrawingPadding()
                 .padding(top = 64.dp),
         ) {
             Text(
@@ -398,20 +401,20 @@ private fun WinOverlay(
 ) {
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(tween(220)) + scaleIn(initialScale = 0.85f, animationSpec = tween(220)),
-        exit = fadeOut(tween(150)) + scaleOut(targetScale = 0.9f, animationSpec = tween(150)),
+        enter = fadeIn(tween(420)),
+        exit = fadeOut(tween(180)),
     ) {
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xDC030C16))
+                .pampa(celebration = true)
                 .victorySky()
                 .pointerInput(Unit) { detectTapGestures { } }
-                .verticalScroll(rememberScrollState())
-                .padding(vertical = 20.dp),
-            contentAlignment = Alignment.Center,
+                .safeDrawingPadding(),
+            contentAlignment = Alignment.TopCenter,
         ) {
-            // Comemoração na moral gaúcha, estável por nível.
+            val sceneHeight = maxHeight
+            val compact = sceneHeight < 640.dp
             val exclamations = remember {
                 listOf(
                     "Bah, tri massa!",
@@ -431,17 +434,25 @@ private fun WinOverlay(
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
-                    .widthIn(max = 400.dp)
-                    .fillMaxWidth(0.9f)
-                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(24.dp))
-                    .border(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f),
-                        shape = RoundedCornerShape(24.dp),
-                    )
-                    .padding(horizontal = 24.dp, vertical = 28.dp),
+                    .widthIn(max = 440.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 28.dp),
             ) {
-                // Listras da bandeira do RS coroando o card.
+                Box(
+                    Modifier.fillMaxWidth().heightIn(min = sceneHeight * 0.43f),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = exclamations[levelNumber % exclamations.size],
+                        style = MaterialTheme.typography.displaySmall,
+                        fontWeight = FontWeight.Black,
+                        color = Color(0xFFFFF2D5),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(vertical = 20.dp),
+                    )
+                }
+                Spacer(Modifier.height(sceneHeight * 0.17f))
                 Row {
                     listOf(
                         Color(0xFF00963F),
@@ -457,29 +468,23 @@ private fun WinOverlay(
                     }
                 }
                 Text(
-                    text = exclamations[levelNumber % exclamations.size],
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.secondary,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 16.dp),
-                )
-                Text(
                     text = "Nível $levelNumber concluído",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 8.dp),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = if (compact) 6.dp else 14.dp),
                 )
                 Text(
                     text = if (moveCount == 1) "1 jogada" else "$moveCount jogadas",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White.copy(alpha = 0.6f),
-                    modifier = Modifier.padding(top = 4.dp),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.padding(top = 2.dp),
                 )
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 24.dp),
+                        .padding(top = if (compact) 12.dp else 24.dp),
                 ) {
                     Button(
                         onClick = onNextLevel,
@@ -494,7 +499,7 @@ private fun WinOverlay(
                         )
                     }
                     // Os dois quadros do GIF original (docs/mate.gif), 200 ms cada.
-                    // O primeiro já aparece com o cartão, mesmo sem animações no Android.
+                    // O primeiro já aparece com a vitória, mesmo sem animações no Android.
                     val mate = rememberInfiniteTransition(label = "Chimarrão").animateFloat(
                         0f, 2f,
                         infiniteRepeatable(tween(400, easing = LinearEasing)),
@@ -516,9 +521,9 @@ private fun WinOverlay(
                 }
                 TextButton(
                     onClick = onBackToLevels,
-                    modifier = Modifier.padding(top = 4.dp),
+                    modifier = Modifier.padding(top = 8.dp, bottom = if (compact) 4.dp else 20.dp),
                 ) {
-                    Text("Voltar aos níveis", color = Color.White.copy(alpha = 0.7f))
+                    Text("Voltar aos níveis", color = MaterialTheme.colorScheme.onSurface)
                 }
             }
         }

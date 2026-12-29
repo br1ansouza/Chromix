@@ -18,7 +18,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
-/** Três fogos nas cores da bandeira, atrás do cartão. A animação termina sozinha. */
+/** Três fogos nas cores da bandeira, sobre o pôr do sol. A animação termina sozinha. */
 @Composable
 internal fun Modifier.victorySky(): Modifier {
     val elapsed = remember { Animatable(0f) }
@@ -26,9 +26,9 @@ internal fun Modifier.victorySky(): Modifier {
     return drawWithCache {
         val colors = listOf(Color(0xFF50E89B), Color(0xFFFF6254), Color(0xFFFFCD59))
         val centers = listOf(
-            Offset(size.width * 0.22f, size.height * 0.18f),
-            Offset(size.width * 0.82f, size.height * 0.15f),
-            Offset(size.width * 0.54f, size.height * 0.10f),
+            Offset(size.width * 0.16f, size.height * 0.11f),
+            Offset(size.width * 0.83f, size.height * 0.09f),
+            Offset(size.width * 0.52f, size.height * 0.07f),
         )
         val random = Random(51)
         val velocities = List(46) { index ->
@@ -42,7 +42,7 @@ internal fun Modifier.victorySky(): Modifier {
                 if (t in 0f..1.6f) {
                     val fade = 1f - t / 1.6f
                     val fall = Offset(0f, size.height * t * t * 0.054f)
-                    drawCircle(color, size.width * 0.18f * t, center, fade * fade * 0.16f)
+                    drawCircle(color, size.width * 0.18f * t, center, fade * fade * 0.07f)
                     velocities.forEachIndexed { j, velocity ->
                         val ray = velocity * (1f - fade * fade)
                         val tip = center + ray + fall

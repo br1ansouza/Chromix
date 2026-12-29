@@ -42,7 +42,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import com.br1ansouza.chromix.domain.GameRules
 import com.br1ansouza.chromix.domain.Tube
 import com.br1ansouza.chromix.ui.game.BallPalette.drawBall
 import com.br1ansouza.chromix.viewmodel.GameViewModel
@@ -85,7 +84,6 @@ fun GameBoard(
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val tubeCount = state.tubes.size
         val capacity = state.tubeCapacity
-        val selected = state.tubes.firstOrNull { it.id == state.selectedTubeId }
 
         // Escolhe o número de fileiras que maximiza o tamanho da bolinha
         // (6 tubos numa fileira só desperdiçava a tela: 2x3 rende bolinhas
@@ -177,7 +175,6 @@ fun GameBoard(
                             widthDp = tubeWidthDp,
                             heightDp = tubeHeightDp,
                             isSelected = state.selectedTubeId == tube.id,
-                            isTarget = selected != null && GameRules.canMove(selected, tube),
                             isFlightSource = pendingMove?.move?.fromTubeId == tube.id,
                             hiddenFromIndex = if (tube.id == hiddenTubeId) hiddenFromIndex else null,
                             shakeSeq = shakeTrigger?.takeIf { it.first == tube.id }?.second,
@@ -243,7 +240,6 @@ private fun TubeView(
     widthDp: Dp,
     heightDp: Dp,
     isSelected: Boolean,
-    isTarget: Boolean,
     isFlightSource: Boolean,
     hiddenFromIndex: Int?,
     shakeSeq: Long?,
@@ -305,7 +301,6 @@ private fun TubeView(
                     if (tube.isEmpty) append("vazio")
                     else append(tube.balls.asReversed().joinToString { BallPalette.nameOf(it.colorId) })
                     if (isSelected) append(", selecionado")
-                    if (isTarget) append(", destino possível")
                     if (tube.isComplete) append(", completo")
                 }
             }
@@ -327,8 +322,7 @@ private fun TubeView(
             val w = metrics.tubeWidth
             val h = metrics.tubeHeight
             val outline = when {
-                isSelected -> Color(0xFFFFC369)
-                isTarget -> Color(0xFF60E2C6)
+                isSelected -> Color(0xFFB9CBDA)
                 tube.isComplete -> Color(0xFF6CCBB7)
                 else -> Color(0xFF809BB4)
             }
@@ -342,23 +336,18 @@ private fun TubeView(
                     1f to outline.copy(alpha = 0.20f),
                 ),
             )
+            if (isSelected) {
+                drawPath(glass, Color.White.copy(alpha = 0.07f), style = Stroke(5.dp.toPx()))
+            }
             drawPath(
                 path = glass,
                 color = outline,
-                style = Stroke(width = if (isSelected || isTarget) 2.5.dp.toPx() else 1.25.dp.toPx()),
+                style = Stroke(width = if (isSelected) 1.5.dp.toPx() else 1.25.dp.toPx()),
             )
-            // Borda do vidro e indicador de destino, legíveis também sem cor.
+            // Borda do vidro. Somente a origem ganha um reflexo ao selecionar.
             val lip = 1.dp.toPx()
             drawLine(outline, Offset(-lip, 0f), Offset(w + lip, 0f), lip * 4, StrokeCap.Round)
             drawLine(Color.White.copy(alpha = 0.55f), Offset(0f, -lip), Offset(w, -lip), lip)
-            if (isTarget) {
-                val arrow = Path().apply {
-                    moveTo(w * 0.32f, -w * 0.3f)
-                    lineTo(w * 0.5f, -w * 0.12f)
-                    lineTo(w * 0.68f, -w * 0.3f)
-                }
-                drawPath(arrow, outline, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
-            }
             if (tube.isComplete) {
                 drawLine(outline, Offset(w * 0.25f, h), Offset(w * 0.75f, h), 4.dp.toPx(), StrokeCap.Round)
             }

@@ -1,129 +1,66 @@
 package com.br1ansouza.chromix.ui.game
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.translate
 
-/**
- * Paleta de bolinhas: cores vibrantes sobre fundo preto. Cada cor tem um
- * marcador geométrico próprio desenhado sobre a bolinha, para não depender
- * apenas do matiz (acessibilidade para daltonismo).
- */
 object BallPalette {
+    // A sombra muda de matiz junto com o vidro para manter a saturação nas bordas.
+    private class Glass(val name: String, light: Long, body: Long, shade: Long, edge: Long) {
+        val color = Color(body)
+        val tones = listOf(Color(light), color, Color(shade), Color(edge))
+    }
 
-    // Paleta "pôr-do-sol no pampa": tons quentes + campos e céu, na pegada RS.
-    // Ordenada intercalando quente/frio para os primeiros níveis (que usam as
-    // primeiras N cores) terem contraste máximo entre si.
-    val colors = listOf(
-        Color(0xFFFF404D), Color(0xFF2BDBC3), Color(0xFFFFD239),
-        Color(0xFF3876FF), Color(0xFFFF7025), Color(0xFF16B34D),
-        Color(0xFFFF5FAE), Color(0xFFACDC39), Color(0xFFFFE0AF),
-        Color(0xFFAB64FF), Color(0xFF63C6FF), Color(0xFF9D563A),
+    private val glasses = listOf(
+        Glass("vermelho", 0xFFFFA178, 0xFFFF3337, 0xFFB50030, 0xFF74052D),
+        Glass("turquesa", 0xFFBCFFF0, 0xFF00E9CF, 0xFF0098A7, 0xFF045275),
+        Glass("amarelo", 0xFFFFFBB1, 0xFFFFDA14, 0xFFE89A00, 0xFFAF5802),
+        Glass("azul", 0xFF99DDFF, 0xFF3282FF, 0xFF1434CD, 0xFF100E7D),
+        Glass("laranja", 0xFFFFD98A, 0xFFFF8216, 0xFFEE4200, 0xFF902800),
+        Glass("verde", 0xFF9AFF9A, 0xFF12CD52, 0xFF008442, 0xFF004332),
+        Glass("rosa", 0xFFFFBAEF, 0xFFFF53BC, 0xFFCE0979, 0xFF80045C),
+        Glass("violeta", 0xFFE5C0FF, 0xFFAC58FF, 0xFF6F10C8, 0xFF390879),
+        Glass("pérola", 0xFFFFFFFF, 0xFFFFF6EA, 0xFFC4CAD9, 0xFF777F9B),
+        Glass("verde-limão", 0xFFEEFFA3, 0xFFBAF321, 0xFF74AA06, 0xFF426000),
     )
 
-    private val names = listOf(
-        "vermelho", "turquesa", "amarelo", "azul", "laranja", "verde",
-        "rosa", "verde-limão", "areia", "violeta", "azul-claro", "marrom",
-    )
+    fun nameOf(colorId: Int) = glasses[colorId].name
+    fun colorOf(colorId: Int) = glasses[colorId].color
 
-    fun nameOf(colorId: Int) = names[colorId % names.size]
-
-    fun colorOf(colorId: Int): Color = colors[colorId % colors.size]
-
+    // Coordenadas locais para manter a mesma iluminação no tubo e durante o voo.
     fun DrawScope.drawBall(colorId: Int, center: Offset, radius: Float) {
-        val color = colorOf(colorId)
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    lerpToWhite(color, 0.35f),
-                    color,
-                    lerpToBlack(color, 0.30f),
-                ),
-                center = center + Offset(-radius * 0.3f, -radius * 0.35f),
-                radius = radius * 1.8f,
-            ),
-            radius = radius,
-            center = center,
-        )
-        drawCircle(
-            Color.White.copy(alpha = 0.46f),
-            radius * 0.11f,
-            center + Offset(-radius * 0.44f, -radius * 0.48f),
-        )
-        drawMarker(colorId, center, radius)
-    }
-
-    /** Símbolos de alto contraste, inclusive nas cores mais claras. */
-    private fun DrawScope.drawMarker(colorId: Int, center: Offset, radius: Float) {
-        val marker = when (colorId % colors.size) {
-            1, 2, 4, 5, 6, 7, 8, 10 -> Color(0xDB081523)
-            else -> Color.White
-        }
-        val r = radius * 0.38f
-        val stroke = Stroke(width = radius * 0.16f)
-
-        when (colorId % 12) {
-            0 -> drawCircle(marker, r * 0.7f, center)                                  // ponto
-            1 -> drawCircle(marker, r, center, style = stroke)                         // anel
-            2 -> drawLine(marker, center - Offset(r, 0f), center + Offset(r, 0f), stroke.width) // barra —
-            3 -> drawLine(marker, center - Offset(0f, r), center + Offset(0f, r), stroke.width) // barra |
-            4 -> {                                                                     // cruz +
-                drawLine(marker, center - Offset(r, 0f), center + Offset(r, 0f), stroke.width)
-                drawLine(marker, center - Offset(0f, r), center + Offset(0f, r), stroke.width)
-            }
-            5 -> {                                                                     // xis
-                val d = r * 0.75f
-                drawLine(marker, center + Offset(-d, -d), center + Offset(d, d), stroke.width)
-                drawLine(marker, center + Offset(-d, d), center + Offset(d, -d), stroke.width)
-            }
-            6 -> drawPath(trianglePath(center, r), marker)                             // triângulo
-            7 -> drawRect(                                                             // quadrado
-                marker,
-                topLeft = center - Offset(r * 0.8f, r * 0.8f),
-                size = androidx.compose.ui.geometry.Size(r * 1.6f, r * 1.6f),
+        val tones = glasses[colorId].tones
+        val r = radius
+        translate(center.x, center.y) {
+            drawCircle(Color(0x78010D20), r * 1.04f, Offset(0f, r * 0.065f))
+            drawCircle(
+                Brush.radialGradient(tones, Offset(-0.24f * r, -0.42f * r), 1.52f * r),
+                r, Offset.Zero,
             )
-            8 -> drawPath(diamondPath(center, r), marker)                              // losango
-            9 -> drawPath(trianglePath(center, r, flip = true), marker)                // triângulo invertido
-            10 -> drawPath(diamondPath(center, r), marker, style = stroke)             // losango vazado
-            11 -> drawRect(                                                            // quadrado vazado
-                marker,
-                topLeft = center - Offset(r * 0.8f, r * 0.8f),
-                size = androidx.compose.ui.geometry.Size(r * 1.6f, r * 1.6f),
-                style = stroke,
+            // Luz refratada na base da esfera e reflexo fino no lado direito.
+            drawCircle(
+                Brush.radialGradient(
+                    listOf(tones.first().copy(alpha = 0.80f), Color.Transparent),
+                    Offset(0.12f * r, 0.82f * r), r * 0.68f,
+                ), r, Offset.Zero,
             )
+            drawArc(tones.first(), 12f, 112f, false, Offset(-0.87f * r, -0.87f * r),
+                Size(1.74f * r, 1.74f * r), alpha = 0.56f, style = Stroke(r * 0.05f, cap = StrokeCap.Round))
+            drawCircle(Color(0x70FFFFFF), r * 0.98f, Offset.Zero, style = Stroke(r * 0.035f))
+            rotate(-28f, Offset.Zero) {
+                drawOval(
+                    Brush.verticalGradient(listOf(Color(0xB0FFFFFF), Color.Transparent), -0.92f * r, -0.16f * r),
+                    Offset(-0.65f * r, -0.92f * r), Size(1.30f * r, 0.84f * r),
+                )
+                drawOval(Color(0xEEFFFFFF), Offset(-0.36f * r, -0.80f * r), Size(0.48f * r, 0.20f * r))
+                drawCircle(Color.White, r * 0.075f, Offset(0.30f * r, -0.67f * r))
+            }
         }
     }
-
-    private fun trianglePath(center: Offset, r: Float, flip: Boolean = false): Path {
-        val sign = if (flip) -1f else 1f
-        return Path().apply {
-            moveTo(center.x, center.y - r * sign)
-            lineTo(center.x - r, center.y + r * 0.75f * sign)
-            lineTo(center.x + r, center.y + r * 0.75f * sign)
-            close()
-        }
-    }
-
-    private fun diamondPath(center: Offset, r: Float): Path = Path().apply {
-        moveTo(center.x, center.y - r)
-        lineTo(center.x + r, center.y)
-        lineTo(center.x, center.y + r)
-        lineTo(center.x - r, center.y)
-        close()
-    }
-
-    private fun lerpToWhite(color: Color, fraction: Float): Color = Color(
-        red = color.red + (1f - color.red) * fraction,
-        green = color.green + (1f - color.green) * fraction,
-        blue = color.blue + (1f - color.blue) * fraction,
-    )
-
-    private fun lerpToBlack(color: Color, fraction: Float): Color = Color(
-        red = color.red * (1f - fraction),
-        green = color.green * (1f - fraction),
-        blue = color.blue * (1f - fraction),
-    )
 }
