@@ -2,13 +2,7 @@
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
     <path android:fillColor="#FFFFFF"
-        android:pathData="M54,23a6,6 0,1 0,0 12a6,6 0,1 0,0 -12Z M45,39h18v3h-1v32a8,8 0,0 1,-16 0V42h-1Z" />
-    <group android:rotation="-14" android:pivotX="34" android:pivotY="74">
-        <path android:fillColor="#FFFFFF"
-            android:pathData="M25,45h18v3h-1v23a8,8 0,0 1,-16 0V48h-1Z" />
-    </group>
-    <group android:rotation="14" android:pivotX="74" android:pivotY="74">
-        <path android:fillColor="#FFFFFF"
-            android:pathData="M65,45h18v3h-1v23a8,8 0,0 1,-16 0V48h-1Z" />
-    </group>
+        android:pathData="M41,37a6,6 0,1 0,0 12a6,6 0,1 0,0 -12Z M67,27a6,6 0,1 0,0 12a6,6 0,1 0,0 -12Z" />
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+        android:pathData="M30,52h22v4h-2v16a9,9 0,0 1,-18 0V56h-2Z M36,56v16a5,5 0,0 0,10 0V56Z M56,52h22v4h-2v16a9,9 0,0 1,-18 0V56h-2Z M62,56v16a5,5 0,0 0,10 0V56Z" />
 </vector>

@@ -1,6 +1,5 @@
 package com.br1ansouza.chromix.ui.home
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -17,11 +16,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.br1ansouza.chromix.R
 import com.br1ansouza.chromix.ui.theme.pampa
 
 @Composable
@@ -47,11 +44,7 @@ fun HomeScreen(
                 .padding(horizontal = 28.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Image(
-                painter = painterResource(R.drawable.logo_chromix),
-                contentDescription = null,
-                modifier = Modifier.size(logoSize),
-            )
+            ChromixMark(Modifier.size(logoSize))
             Text(
                 text = "Chromix",
                 style = MaterialTheme.typography.displayLarge.copy(
