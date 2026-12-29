@@ -12,7 +12,7 @@ Fases infinitas geradas na hora, todas validadas por um solver antes de chegar e
 [![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)](https://www.android.com)
 [![Download](https://img.shields.io/github/v/release/br1ansouza/Chromix?label=download&color=2FB8AC)](https://github.com/br1ansouza/Chromix/releases)
 
-<img src="app/src/main/res/drawable-nodpi/logo_chromix.png" width="150" alt="Logo do Chromix" />
+<img src="docs/demo.gif" width="260" alt="Pôr do sol animado na abertura do Chromix" />
 
 </div>
 
