@@ -23,7 +23,7 @@ Fases infinitas geradas na hora, todas validadas por um solver antes de chegar e
     <td align="center"><img src="docs/home.jpg" width="200" alt="Tela inicial" /><br /><sub><b>Início</b><br />Logo e nível atual</sub></td>
     <td align="center"><img src="docs/niveis.jpg" width="200" alt="Seleção de níveis" /><br /><sub><b>Níveis</b><br />Progressão linear, sem limite</sub></td>
     <td align="center"><img src="docs/tabuleiro.jpg" width="200" alt="Tabuleiro no nível 51" /><br /><sub><b>Tabuleiro</b><br />Nível 51 e destinos válidos</sub></td>
-    <td align="center"><img src="docs/vitoria.jpg" width="200" alt="Tela de vitória" /><br /><sub><b>Vitória</b><br />Contagem de movimentos</sub></td>
+    <td align="center"><img src="docs/vitoria.gif" width="200" alt="Tela de vitória" /><br /><sub><b>Vitória</b><br />Fogos e chimarrão</sub></td>
   </tr>
 </table>
 
