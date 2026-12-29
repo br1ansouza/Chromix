@@ -56,7 +56,7 @@ fun Modifier.pampa(night: Boolean = false, celebration: Boolean = false): Modifi
         )
         val sunRadius = scale * if (celebration) 0.106f else 0.066f
         val sun = if (celebration) Offset(w * 0.35f, ridge - sunRadius * 0.45f)
-            else Offset(w * 0.16f, ridge - sunRadius)
+            else Offset(w * 0.098f, ridge - sunRadius)
         val halo = Brush.radialGradient(
             listOf(Color(0xAFFFF48A), Color(0x66FF863F), Color.Transparent), sun, w * 0.4f,
         )
@@ -127,7 +127,7 @@ fun Modifier.pampa(night: Boolean = false, celebration: Boolean = false): Modifi
             hills.forEachIndexed { i, hill ->
                 drawPath(hill, Color(layers[i]))
                 if (i == 0 && !night) windmill(
-                    Offset(w * (if (celebration) 0.81f else 0.87f), ridge + h * 0.025f), phase,
+                    Offset(w * (if (celebration) 0.81f else 0.914f), ridge + h * 0.025f), phase,
                 )
                 if (i == 2 && celebration) {
                     // Cerca em perspectiva na coxilha mais próxima.

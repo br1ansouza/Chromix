@@ -9,8 +9,10 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.scaleOut
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,19 +51,22 @@ class MainActivity : ComponentActivity() {
                     navController = navController,
                     startDestination = "home",
                     enterTransition = {
-                        fadeIn(tween(200)) + slideInHorizontally(tween(200)) { it / 8 }
+                        if (targetState.destination.route == "levels") {
+                            fadeIn(tween(240)) + slideInVertically(tween(360)) { it / 4 }
+                        } else {
+                            fadeIn(tween(250)) + scaleIn(tween(380), initialScale = 0.92f)
+                        }
                     },
-                    exitTransition = { fadeOut(tween(200)) },
-                    popEnterTransition = {
-                        fadeIn(tween(200)) + slideInHorizontally(tween(200)) { -it / 8 }
-                    },
-                    popExitTransition = { fadeOut(tween(200)) },
+                    exitTransition = { fadeOut(tween(190)) + scaleOut(tween(310), targetScale = 1.07f) },
+                    popEnterTransition = { fadeIn(tween(260)) + scaleIn(tween(310), initialScale = 1.06f) },
+                    popExitTransition = { fadeOut(tween(210)) + slideOutVertically(tween(310)) { it / 5 } },
                 ) {
                     composable("home") {
                         var checkingUpdate by remember { mutableStateOf(false) }
                         if (checkingUpdate) UpdateDialog { checkingUpdate = false }
                         val state by gameViewModel.uiState.collectAsState()
                         HomeScreen(
+                            soundEnabled = state?.soundEnabled == true && !checkingUpdate,
                             currentLevel = state?.levelNumber ?: 1,
                             onStart = { navController.navigate("game") },
                             onUpdate = { checkingUpdate = true },

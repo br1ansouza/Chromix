@@ -1,5 +1,7 @@
 package com.br1ansouza.chromix.ui.levels
 
+import com.br1ansouza.chromix.ui.theme.rememberEntrance
+import com.br1ansouza.chromix.ui.theme.rise
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -40,6 +42,7 @@ fun LevelsScreen(
     val gridState = rememberLazyGridState(
         initialFirstVisibleItemIndex = (currentLevel - 1).coerceAtLeast(0),
     )
+    val entrance = rememberEntrance()
     val scope = rememberCoroutineScope()
     Column(Modifier.fillMaxSize().nightSky().safeDrawingPadding()) {
         Row(
@@ -75,6 +78,7 @@ fun LevelsScreen(
             items(count = maxOf(bestLevelReached + LOOKAHEAD_LEVELS, MIN_GRID_LEVELS)) { index ->
                 val level = index + 1
                 LevelCell(
+                    modifier = Modifier.rise(entrance, (index - currentLevel + 1).coerceIn(0, 20) * 0.017f),
                     level = level,
                     isCompleted = level < bestLevelReached,
                     isCurrent = level == currentLevel,
@@ -88,6 +92,7 @@ fun LevelsScreen(
 
 @Composable
 private fun LevelCell(
+    modifier: Modifier,
     level: Int,
     isCompleted: Boolean,
     isCurrent: Boolean,
@@ -108,7 +113,7 @@ private fun LevelCell(
     }
     val shape = RoundedCornerShape(18.dp)
     Column(
-        modifier = Modifier
+        modifier = modifier
             .defaultMinSize(minHeight = 68.dp)
             .clip(shape)
             .background(background)

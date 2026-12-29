@@ -1,5 +1,7 @@
 package com.br1ansouza.chromix.ui.game
 
+import com.br1ansouza.chromix.ui.theme.rememberEntrance
+import com.br1ansouza.chromix.ui.theme.rise
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -54,7 +56,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -79,7 +80,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.br1ansouza.chromix.R
 import com.br1ansouza.chromix.domain.GameState
 import com.br1ansouza.chromix.ui.haptics.GameHaptics
-import com.br1ansouza.chromix.ui.sound.GameSounds
+import com.br1ansouza.chromix.ui.sound.rememberGameSounds
 import com.br1ansouza.chromix.viewmodel.GameViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -100,10 +101,7 @@ fun GameScreen(
     }
     val context = LocalContext.current
     val haptics = remember { GameHaptics(context) }
-    val sounds = remember { GameSounds(context) }
-    DisposableEffect(Unit) {
-        onDispose { sounds.release() }
-    }
+    val sounds = rememberGameSounds(state.soundEnabled)
 
     // (tubeId, seq) para reiniciar a animação de shake a cada movimento inválido.
     var shakeTrigger by remember { mutableStateOf<Pair<Int, Long>?>(null) }
@@ -114,11 +112,12 @@ fun GameScreen(
             val sound = viewModel.uiState.value?.soundEnabled == true
             when (event) {
                 is GameViewModel.GameEvent.TubeSelected -> {
-                    if (sound) sounds.ballSelected()
+                    if (sound) sounds.releaseNut()
                     if (vibrate) haptics.tubeSelected()
                 }
-                is GameViewModel.GameEvent.TubeDeselected -> if (sound) sounds.ballSelected()
+                is GameViewModel.GameEvent.TubeDeselected -> if (sound) sounds.seat()
                 is GameViewModel.GameEvent.InvalidMove -> {
+                    if (sound) sounds.invalidMove()
                     shakeTrigger = event.tubeId to ++seq
                     if (vibrate) haptics.invalidMove()
                 }
@@ -138,7 +137,7 @@ fun GameScreen(
     LaunchedEffect(state.gameState, state.levelNumber) {
         if (state.gameState == GameState.WON) {
             val flightMs = state.lastMove
-                ?.let { 220L + (it.count - 1) * 90L } ?: 0L
+                ?.let { flightDuration(it.count).toLong() } ?: 0L
             delay(flightMs + 650L)
             showWinOverlay = true
             if (viewModel.uiState.value?.soundEnabled == true) sounds.levelWon()
@@ -149,6 +148,7 @@ fun GameScreen(
     }
 
     // Reset com respiro: tabuleiro encolhe/some (120ms), regenera, volta (180ms).
+    val entrance = rememberEntrance(state.levelNumber)
     val scope = rememberCoroutineScope()
     val boardVisibility = remember { Animatable(1f) }
     val animatedReset: () -> Unit = {
@@ -180,7 +180,7 @@ fun GameScreen(
                 targetState = state.levelNumber,
                 animationSpec = tween(220),
                 label = "level-transition",
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).rise(entrance, 0.12f, 34f),
             ) { levelNumber ->
                 // O Crossfade mantém o tabuleiro antigo durante a transição;
                 // só o nível atual usa o estado vivo do ViewModel.
@@ -189,6 +189,8 @@ fun GameScreen(
                         state = state,
                         shakeTrigger = shakeTrigger,
                         onTubeTap = viewModel::onTubeTap,
+                        onThread = sounds::thread,
+                        onSeat = sounds::seat,
                         modifier = Modifier
                             .padding(start = 8.dp, end = 8.dp, top = 26.dp, bottom = 8.dp)
                             .graphicsLayer {
@@ -413,6 +415,7 @@ private fun WinOverlay(
                 .safeDrawingPadding(),
             contentAlignment = Alignment.TopCenter,
         ) {
+            val reveal = rememberEntrance()
             val sceneHeight = maxHeight
             val compact = sceneHeight < 640.dp
             val exclamations = remember {
@@ -449,7 +452,7 @@ private fun WinOverlay(
                         fontWeight = FontWeight.Black,
                         color = Color(0xFFFFF2D5),
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(vertical = 20.dp),
+                        modifier = Modifier.rise(reveal, 0.10f, -32f).padding(vertical = 20.dp),
                     )
                 }
                 Spacer(Modifier.height(sceneHeight * 0.17f))
@@ -473,7 +476,7 @@ private fun WinOverlay(
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = if (compact) 6.dp else 14.dp),
+                    modifier = Modifier.rise(reveal, 0.22f).padding(top = if (compact) 6.dp else 14.dp),
                 )
                 Text(
                     text = if (moveCount == 1) "1 jogada" else "$moveCount jogadas",
@@ -484,6 +487,7 @@ private fun WinOverlay(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .rise(reveal, 0.34f)
                         .padding(top = if (compact) 12.dp else 24.dp),
                 ) {
                     Button(
