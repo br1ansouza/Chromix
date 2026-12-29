@@ -214,13 +214,21 @@ fun GameBoard(
                         (start.x + end.x) / 2f,
                         min(start.y, end.y) - metrics.ballSize * 1.4f,
                     )
-                    val oneMinusT = 1f - t
-                    val pos = Offset(
-                        oneMinusT * oneMinusT * start.x + 2 * oneMinusT * t * control.x +
-                            t * t * end.x,
-                        oneMinusT * oneMinusT * start.y + 2 * oneMinusT * t * control.y +
-                            t * t * end.y,
-                    )
+                    fun at(progress: Float): Offset {
+                        val u = 1f - progress
+                        return start * (u * u) + control * (2 * u * progress) + end * (progress * progress)
+                    }
+                    // A cauda acompanha a curva da primeira bolinha e se apaga ao pousar.
+                    if (i == 0 && raw > 0f && raw < 1f) {
+                        val light = BallPalette.colorOf(record.colorId)
+                        for (step in 1..9) {
+                            val fade = (10 - step) / 10f
+                            val trail = at((t - step * 0.035f).coerceAtLeast(0f))
+                            drawCircle(light, metrics.ballSize * fade * 0.32f, trail, fade * (1 - raw) * 0.52f)
+                            drawCircle(Color.White, metrics.ballSize * fade * 0.065f, trail, fade * (1 - raw))
+                        }
+                    }
+                    val pos = at(t)
                     drawBall(record.colorId, pos, metrics.ballSize / 2f * 0.92f)
                 }
             }

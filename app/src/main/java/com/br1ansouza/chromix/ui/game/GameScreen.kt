@@ -403,6 +403,7 @@ private fun WinOverlay(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color(0xDC030C16))
+                .victorySky()
                 .pointerInput(Unit) { detectTapGestures { } }
                 .verticalScroll(rememberScrollState())
                 .padding(vertical = 20.dp),
