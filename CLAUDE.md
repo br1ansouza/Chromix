@@ -26,7 +26,7 @@ Jogo Android nativo de puzzle "Ball Sort": mover bolinhas coloridas entre frasco
 - **Haptics**: válido 10–15ms, inválido 30ms, tubo completo 40ms, vitória waveform duplo. Respeitar toggle salvo.
 - **Som**: efeitos curtos via SoundPool (click seleção WAV, chime vitória mp3), toggle próprio. Sem música.
 - **Persistência**: DataStore Preferences — `currentLevel`, `bestLevelReached`, `vibrationEnabled`, `soundEnabled`.
-- **Visual**: céu noturno e coxilhas do pampa. Acentos turquesa e dourado. Marcadores geométricos por cor, setas nos destinos válidos e controles na base do tabuleiro.
+- **Visual**: céu noturno e coxilhas do pampa. Acentos turquesa e dourado. Bolinhas de vidro sem símbolos. Brilho discreto na origem selecionada, sem pistas de destino. Vitória em tela cheia com cenário do pampa e chimarrão animado.
 ## Regras técnicas
 
 - Kotlin nativo + Jetpack Compose, MVVM (ViewModel + StateFlow). minSdk 24, target SDK estável mais recente. Gradle Kotlin DSL.

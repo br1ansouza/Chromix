@@ -22,7 +22,7 @@ Fases infinitas geradas na hora, todas validadas por um solver antes de chegar e
   <tr>
     <td align="center"><img src="docs/home.jpg" width="200" alt="Tela inicial" /><br /><sub><b>Início</b><br />Logo e nível atual</sub></td>
     <td align="center"><img src="docs/niveis.jpg" width="200" alt="Seleção de níveis" /><br /><sub><b>Níveis</b><br />Progressão linear, sem limite</sub></td>
-    <td align="center"><img src="docs/tabuleiro.jpg" width="200" alt="Tabuleiro no nível 51" /><br /><sub><b>Tabuleiro</b><br />Nível 51 e destinos válidos</sub></td>
+    <td align="center"><img src="docs/tabuleiro.jpg" width="200" alt="Tabuleiro no nível 51" /><br /><sub><b>Tabuleiro</b><br />Seleção no nível 51</sub></td>
     <td align="center"><img src="docs/vitoria.gif" width="200" alt="Tela de vitória" /><br /><sub><b>Vitória</b><br />Fogos e chimarrão</sub></td>
   </tr>
 </table>
@@ -80,7 +80,7 @@ app/src/main/java/com/br1ansouza/chromix/
 ├── ui/
 │   ├── home/    # Tela inicial: logo, nível atual e atualização pelo GitHub
 │   ├── game/    # Tabuleiro Canvas, animações (voo Bézier, shake, pulso, lift),
-│   │            # HUD, card de vitória, paleta com marcadores p/ daltonismo
+│   │            # HUD, vitória no pampa e bolinhas de vidro
 │   ├── levels/  # Grade de níveis (9999+ exibidos, geração sob demanda)
 │   ├── haptics/ # GameHaptics (seleção 10ms, válido 12ms, erro 30ms,
 │   │            # tubo completo 40ms, vitória em waveform duplo)
