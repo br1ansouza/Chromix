@@ -26,18 +26,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.br1ansouza.chromix.domain.GameRules
 import com.br1ansouza.chromix.domain.Tube
 import com.br1ansouza.chromix.ui.game.BallPalette.drawBall
 import com.br1ansouza.chromix.viewmodel.GameViewModel
@@ -47,8 +52,7 @@ import kotlin.math.min
 /**
  * Medidas do tabuleiro em px, compartilhadas entre tubos e o overlay de voo.
  * O composable do tubo tem exatamente a altura do vidro: a bolinha levantada é
- * desenhada ACIMA dos limites (nada na hierarquia clipa), então não se reserva
- * headroom no layout — era isso que deixava faixas vazias sobre cada fileira.
+ * desenhada acima dos limites, no intervalo entre as fileiras.
  */
 private data class BoardMetrics(
     val ballSize: Float,
@@ -81,6 +85,7 @@ fun GameBoard(
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val tubeCount = state.tubes.size
         val capacity = state.tubeCapacity
+        val selected = state.tubes.firstOrNull { it.id == state.selectedTubeId }
 
         // Escolhe o número de fileiras que maximiza o tamanho da bolinha
         // (6 tubos numa fileira só desperdiçava a tela: 2x3 rende bolinhas
@@ -91,13 +96,15 @@ fun GameBoard(
             if (candidateRows > tubeCount) break
             val candidatePerRow = ceil(tubeCount / candidateRows.toFloat()).toInt()
             val widthBased = (maxWidth / candidatePerRow) - 18.dp
-            val heightBased = (maxHeight / candidateRows - 48.dp) / capacity
+            // Reserva uma bolinha acima de cada fileira para a seleção.
+            val heightBased = (maxHeight / candidateRows - 12.dp) / (capacity + 1.12f)
             val candidateBall = minOf(MAX_BALL_SIZE, widthBased, heightBased)
             if (candidateBall > ballSizeDp) {
                 ballSizeDp = candidateBall
                 rows = candidateRows
             }
         }
+        if (ballSizeDp <= 0.dp) return@BoxWithConstraints
         val perRow = ceil(tubeCount / rows.toFloat()).toInt()
 
         val density = LocalDensity.current
@@ -111,6 +118,7 @@ fun GameBoard(
             )
         }
         val tubeWidthDp = with(density) { metrics.tubeWidth.toDp() }
+        val gap = (maxWidth / perRow - tubeWidthDp).coerceIn(8.dp, 22.dp)
         val tubeHeightDp = with(density) { metrics.tubeHeight.toDp() }
 
         val tubePositions = remember { mutableStateMapOf<Int, Offset>() }
@@ -120,9 +128,8 @@ fun GameBoard(
         // o movimento é aplicado, a bolinha destino já nasce escondida e o overlay
         // já desenha na posição inicial — sem "teleporte" antes da animação.
         var completedFlightSeq by remember { mutableLongStateOf(0L) }
-        var flightProgress by remember { mutableFloatStateOf(0f) }
         val pendingMove = state.lastMove?.takeIf { it.seq > completedFlightSeq }
-        remember(pendingMove?.seq) { flightProgress = 0f }
+        var flightProgress by remember(pendingMove?.seq) { mutableFloatStateOf(0f) }
 
         LaunchedEffect(state.lastMove?.seq) {
             val record = state.lastMove ?: return@LaunchedEffect
@@ -154,17 +161,15 @@ fun GameBoard(
             modifier = Modifier
                 .fillMaxSize()
                 .onGloballyPositioned { boardOrigin = it.positionInRoot() },
-            // Centralizado: com as fileiras dimensionadas pra ocupar a tela,
-            // a sobra é pequena e fica simétrica. Gap abriga o lift (a bolinha
-            // levantada pode sobrepor de leve a fileira de cima, sem clip).
+            // O espaço entre fileiras evita encobrir a cor do tubo de cima.
             verticalArrangement = Arrangement.spacedBy(
-                ballSizeDp * 0.5f,
+                ballSizeDp * 1.10f,
                 Alignment.CenterVertically,
             ),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             state.tubes.chunked(perRow).forEach { rowTubes ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                     rowTubes.forEach { tube ->
                         TubeView(
                             tube = tube,
@@ -172,6 +177,7 @@ fun GameBoard(
                             widthDp = tubeWidthDp,
                             heightDp = tubeHeightDp,
                             isSelected = state.selectedTubeId == tube.id,
+                            isTarget = selected != null && GameRules.canMove(selected, tube),
                             isFlightSource = pendingMove?.move?.fromTubeId == tube.id,
                             hiddenFromIndex = if (tube.id == hiddenTubeId) hiddenFromIndex else null,
                             shakeSeq = shakeTrigger?.takeIf { it.first == tube.id }?.second,
@@ -229,12 +235,23 @@ private fun TubeView(
     widthDp: Dp,
     heightDp: Dp,
     isSelected: Boolean,
+    isTarget: Boolean,
     isFlightSource: Boolean,
     hiddenFromIndex: Int?,
     shakeSeq: Long?,
     onTap: () -> Unit,
     onPositioned: (Offset) -> Unit,
 ) {
+    val glass = remember(metrics) {
+        val w = metrics.tubeWidth
+        val h = metrics.tubeHeight
+        Path().apply {
+            moveTo(0f, 0f)
+            lineTo(0f, h - w / 2)
+            arcTo(Rect(0f, h - w, w, h), 180f, -180f, false)
+            lineTo(w, 0f)
+        }
+    }
     val shakeOffset = remember { Animatable(0f) }
     LaunchedEffect(shakeSeq) {
         if (shakeSeq == null) return@LaunchedEffect
@@ -274,6 +291,16 @@ private fun TubeView(
     Box(
         modifier = Modifier
             .size(widthDp, heightDp)
+            .semantics {
+                contentDescription = buildString {
+                    append("Tubo ${tube.id + 1}, ")
+                    if (tube.isEmpty) append("vazio")
+                    else append(tube.balls.asReversed().joinToString { BallPalette.nameOf(it.colorId) })
+                    if (isSelected) append(", selecionado")
+                    if (isTarget) append(", destino possível")
+                    if (tube.isComplete) append(", completo")
+                }
+            }
             .graphicsLayer {
                 translationX = shakeOffset.value
                 scaleX = pulse.value
@@ -289,26 +316,44 @@ private fun TubeView(
         Canvas(modifier = Modifier.fillMaxSize()) {
             val ballRadius = metrics.ballSize / 2f * 0.92f
 
-            // Corpo do tubo: fundo levemente visível + contorno com boca aberta.
-            val tubeTop = 0f
-            val outline = if (isSelected || tube.isComplete) {
-                Color.White.copy(alpha = 0.75f)
-            } else {
-                Color.White.copy(alpha = 0.30f)
+            val w = metrics.tubeWidth
+            val h = metrics.tubeHeight
+            val outline = when {
+                isSelected -> Color(0xFFFFC369)
+                isTarget -> Color(0xFF60E2C6)
+                tube.isComplete -> Color(0xFF6CCBB7)
+                else -> Color(0xFF809BB4)
             }
-            drawRoundRect(
-                color = Color.White.copy(alpha = 0.06f),
-                topLeft = Offset(0f, tubeTop),
-                size = Size(metrics.tubeWidth, metrics.tubeHeight),
-                cornerRadius = CornerRadius(metrics.tubeWidth * 0.28f),
+            drawPath(
+                path = glass,
+                brush = Brush.horizontalGradient(
+                    0f to outline.copy(alpha = 0.22f),
+                    0.1f to Color.White.copy(alpha = 0.15f),
+                    0.32f to Color.White.copy(alpha = 0.035f),
+                    0.78f to Color.Black.copy(alpha = 0.16f),
+                    1f to outline.copy(alpha = 0.20f),
+                ),
             )
-            drawRoundRect(
+            drawPath(
+                path = glass,
                 color = outline,
-                topLeft = Offset(0f, tubeTop),
-                size = Size(metrics.tubeWidth, metrics.tubeHeight),
-                cornerRadius = CornerRadius(metrics.tubeWidth * 0.28f),
-                style = Stroke(width = 2.dp.toPx()),
+                style = Stroke(width = if (isSelected || isTarget) 2.5.dp.toPx() else 1.25.dp.toPx()),
             )
+            // Borda do vidro e indicador de destino, legíveis também sem cor.
+            val lip = 1.dp.toPx()
+            drawLine(outline, Offset(-lip, 0f), Offset(w + lip, 0f), lip * 4, StrokeCap.Round)
+            drawLine(Color.White.copy(alpha = 0.55f), Offset(0f, -lip), Offset(w, -lip), lip)
+            if (isTarget) {
+                val arrow = Path().apply {
+                    moveTo(w * 0.32f, -w * 0.3f)
+                    lineTo(w * 0.5f, -w * 0.12f)
+                    lineTo(w * 0.68f, -w * 0.3f)
+                }
+                drawPath(arrow, outline, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
+            }
+            if (tube.isComplete) {
+                drawLine(outline, Offset(w * 0.25f, h), Offset(w * 0.75f, h), 4.dp.toPx(), StrokeCap.Round)
+            }
 
             tube.balls.forEachIndexed { index, ball ->
                 if (hiddenFromIndex != null && index >= hiddenFromIndex) return@forEachIndexed

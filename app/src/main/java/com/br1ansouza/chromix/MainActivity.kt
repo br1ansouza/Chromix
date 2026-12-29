@@ -12,6 +12,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
@@ -55,10 +58,13 @@ class MainActivity : ComponentActivity() {
                     popExitTransition = { fadeOut(tween(200)) },
                 ) {
                     composable("home") {
+                        var checkingUpdate by remember { mutableStateOf(false) }
+                        if (checkingUpdate) UpdateDialog { checkingUpdate = false }
                         val state by gameViewModel.uiState.collectAsState()
                         HomeScreen(
                             currentLevel = state?.levelNumber ?: 1,
                             onStart = { navController.navigate("game") },
+                            onUpdate = { checkingUpdate = true },
                             onOpenLevels = { navController.navigate("levels") },
                         )
                     }

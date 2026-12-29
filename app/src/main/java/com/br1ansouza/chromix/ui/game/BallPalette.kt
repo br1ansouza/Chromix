@@ -18,19 +18,18 @@ object BallPalette {
     // Ordenada intercalando quente/frio para os primeiros níveis (que usam as
     // primeiras N cores) terem contraste máximo entre si.
     val colors = listOf(
-        Color(0xFFDF2A33), // 0 vermelho
-        Color(0xFF2FB8AC), // 1 turquesa
-        Color(0xFFECBE13), // 2 dourado
-        Color(0xFF046D8B), // 3 azul profundo
-        Color(0xFFF8572D), // 4 laranja
-        Color(0xFF00963F), // 5 verde bandeira RS
-        Color(0xFFA22543), // 6 vinho
-        Color(0xFF93A42A), // 7 oliva
-        Color(0xFFF6B149), // 8 areia
-        Color(0xFF8C4A9E), // 9 violeta
-        Color(0xFF309292), // 10 petróleo
-        Color(0xFF6B312D), // 11 marrom
+        Color(0xFFFF404D), Color(0xFF2BDBC3), Color(0xFFFFD239),
+        Color(0xFF3876FF), Color(0xFFFF7025), Color(0xFF16B34D),
+        Color(0xFFFF5FAE), Color(0xFFACDC39), Color(0xFFFFE0AF),
+        Color(0xFFAB64FF), Color(0xFF63C6FF), Color(0xFF9D563A),
     )
+
+    private val names = listOf(
+        "vermelho", "turquesa", "amarelo", "azul", "laranja", "verde",
+        "rosa", "verde-limão", "areia", "violeta", "azul-claro", "marrom",
+    )
+
+    fun nameOf(colorId: Int) = names[colorId % names.size]
 
     fun colorOf(colorId: Int): Color = colors[colorId % colors.size]
 
@@ -49,12 +48,20 @@ object BallPalette {
             radius = radius,
             center = center,
         )
+        drawCircle(
+            Color.White.copy(alpha = 0.46f),
+            radius * 0.11f,
+            center + Offset(-radius * 0.44f, -radius * 0.48f),
+        )
         drawMarker(colorId, center, radius)
     }
 
-    /** Marcador geométrico distinto por cor, em branco translúcido. */
+    /** Símbolos de alto contraste, inclusive nas cores mais claras. */
     private fun DrawScope.drawMarker(colorId: Int, center: Offset, radius: Float) {
-        val marker = Color.White.copy(alpha = 0.85f)
+        val marker = when (colorId % colors.size) {
+            1, 2, 4, 5, 6, 7, 8, 10 -> Color(0xDB081523)
+            else -> Color.White
+        }
         val r = radius * 0.38f
         val stroke = Stroke(width = radius * 0.16f)
 
