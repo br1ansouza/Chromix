@@ -2,28 +2,28 @@
 
 # Chromix
 
-**Puzzle Ball Sort para Android, com identidade gaúcha.**
+**Quebra-cabeça de cores para Android com identidade gaúcha.**
 
-Organize bolinhas coloridas em frascos até cada frasco conter uma única cor.
+Organize as porcas coloridas até completar cada pino com uma única cor.
 Fases infinitas geradas na hora, todas validadas por um solver antes de chegar em você.
 
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-UI-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
 [![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)](https://www.android.com)
 [![Download](https://img.shields.io/github/v/release/br1ansouza/Chromix?label=download&color=2FB8AC)](https://github.com/br1ansouza/Chromix/releases)
 
-<img src="docs/demo.gif" width="260" alt="Gameplay do Chromix" />
+<img src="docs/demo.gif" width="260" alt="Pôr do sol animado na abertura do Chromix" />
 
 </div>
 
-## Telas
+## Telas da versão 1.2
 
 <table>
   <tr>
-    <td align="center"><img src="docs/home.jpg" width="200" alt="Tela inicial" /><br /><sub><b>Início</b><br />Logo e nível atual</sub></td>
+    <td align="center"><img src="docs/home.jpg" width="200" alt="Tela inicial" /><br /><sub><b>Início</b><br />Demonstração de cinco jogadas</sub></td>
     <td align="center"><img src="docs/niveis.jpg" width="200" alt="Seleção de níveis" /><br /><sub><b>Níveis</b><br />Progressão linear, sem limite</sub></td>
-    <td align="center"><img src="docs/tabuleiro.jpg" width="200" alt="Tabuleiro no nível 49" /><br /><sub><b>Tabuleiro</b><br />12 cores, marcador por forma</sub></td>
-    <td align="center"><img src="docs/vitoria.jpg" width="200" alt="Tela de vitória" /><br /><sub><b>Vitória</b><br />Contagem de movimentos</sub></td>
+    <td align="center"><img src="docs/tabuleiro.jpg" width="200" alt="Tabuleiro no nível 51" /><br /><sub><b>Tabuleiro</b><br />Seleção no nível 51</sub></td>
+    <td align="center"><img src="docs/vitoria.gif" width="200" alt="Tela de vitória" /><br /><sub><b>Vitória</b><br />Fogos e chimarrão</sub></td>
   </tr>
 </table>
 
@@ -31,7 +31,9 @@ Fases infinitas geradas na hora, todas validadas por um solver antes de chegar e
 
 APK pronto na página de [**Releases**](https://github.com/br1ansouza/Chromix/releases). Baixe o `.apk` da versão mais recente e instale no Android 7.0 ou superior (permita "fontes desconhecidas").
 
-- 100% offline, sem anúncios, sem contas, sem música de fundo
+Para atualizar, toque em **Atualizar app** na tela inicial. O Chromix consulta a última versão estável no GitHub apenas ao tocar no botão. Se houver uma versão nova, baixe o APK pelo navegador e abra o arquivo para confirmar a instalação. A atualização preserva seu nível, recorde e preferências. O desenho das fases mudou.
+
+- Jogo offline, sem anúncios, sem contas, sem música de fundo
 - Fases infinitas geradas proceduralmente, sempre solucionáveis, com dificuldade crescente
 - Paleta "pôr-do-sol no pampa", detalhes do RS (bandeira, exclamações tchê)
 - Feedback tátil (vibração) e sonoro (efeitos curtos), cada um com toggle próprio
@@ -39,49 +41,41 @@ APK pronto na página de [**Releases**](https://github.com/br1ansouza/Chromix/re
 
 ## Como jogar
 
-Toque num frasco para levantar a bolinha do topo (click + vibração sutil), depois toque no destino. O movimento vale se o destino estiver vazio ou com bolinha da mesma cor no topo (e não estiver cheio). A bolinha voa em arco até o lugar. Movimento inválido dá shake no frasco; frasco completo fica travado. Se o tabuleiro ficar sem saída, o jogo avisa pra desfazer ou reiniciar. Vença quando todo frasco estiver vazio ou completo com uma cor só: "Bah, tri massa!".
+Toque no pino de origem para soltar a porca de cima. Escolha um pino vazio ou com a mesma cor no topo e espaço livre. As porcas consecutivas da mesma cor se movem juntas até preencher o espaço disponível. Cada uma gira ao descer, com sons distintos de rosca e encaixe. Os pinos completos ficam travados.
+
+A abertura mostra uma partida curta com 16 porcas em cinco pinos. Com o som ligado, os efeitos tocam em volume reduzido na primeira passagem. O botão de som no tabuleiro também silencia a abertura.
 
 - **Undo** e **reset** ilimitados, sem custo
-- **Tubo extra de emergência**: segure o botão de vibração por 3 segundos (1 por fase)
+- **Pino extra de emergência**: segure o botão de vibração por 3 segundos ou toque nele 6 vezes rapidamente (1 por partida)
 - **Toggles no HUD**: som e vibração, salvos entre sessões
 - **Tela de níveis**: progressão linear, concluídos com check, nível atual destacado
-- **Dificuldade**: 4→12 cores (+1 a cada 6 níveis), mistura progressiva (bolinhas nascem mais agrupadas no começo), capacidade 4→6 a partir do 21, sempre 2 tubos vazios
+- **Dificuldade** gradual, com dois pinos vazios e uma fase com uma cor a menos a cada cinco níveis a partir do 30.
 
-## O problema interessante: gerar fase que sempre tem solução
+## Como o jogo evita fases com uma única saída
 
-Ball Sort é fácil de programar e difícil de gerar bem. A primeira versão usava a abordagem
-comum de embaralhar a partir do estado resolvido aplicando movimentos inversos. O resultado
-media mal: em níveis altos, 11 dos 12 tubos terminavam com fundo de cor única, então a fase
-parecia montada pela metade.
+Cada nível tem uma semente fixa. O gerador distribui grupos de porcas, descarta pinos já completos e verifica se há mistura suficiente. Em seguida, simula partidas com as mesmas regras de movimento em grupo usadas no tabuleiro. Ele tenta juntar grupos inteiros da mesma cor antes de usar um pino vazio.
 
-A segunda tentativa foi preencher tudo aleatoriamente. Aí apareceu o problema oposto: com
-1 tubo vazio e o tabuleiro bem misturado, 30 de 30 tabuleiros gerados eram **impossíveis**.
+Uma fase só entra no jogo quando **três pinos de origem diferentes** permitem chegar à vitória sem desfazer e sem o pino secreto. Trocar apenas o destino entre os dois vazios não conta como uma abertura nova. Ainda é possível ficar sem saída durante a partida.
 
-A versão atual junta as duas coisas com um verificador no meio:
+A capacidade começa em quatro porcas. A partir do nível 32, pode chegar a cinco e, a partir do 72, a seis. Cada espaço adicional reduz em uma a quantidade de cores. Assim, pinos de quatro, cinco e seis porcas têm no máximo dez, nove e oito cores, respectivamente.
 
-1. Distribui todas as bolinhas de forma aleatória, com semente determinística pelo número do nível.
-2. Roda o `Solver` (busca em profundidade iterativa, memoização por estado canônico, orçamento de 200 mil expansões).
-3. Rejeita e regenera se for insolúvel, ou se for trivial demais (fundo monocromático de 3 ou mais, poucas transições de cor).
+Os tabuleiros dos níveis 1 a 60 foram preservados. A partir do 61, a meta de vitórias do simulador cai a cada 20 níveis. Começa em 45%, perde três pontos percentuais por bloco até chegar a 24% no nível 201 e depois diminui mais devagar.
 
-Um detalhe que passou despercebido por muito tempo: a solvabilidade era provada movendo
-**uma bolinha por vez**, mas o jogador move o **grupo inteiro** de cores iguais. Semânticas
-diferentes, garantia furada. Hoje o solver usa exatamente a mesma regra de movimento do jogo.
+O gerador compara até seis tabuleiros já validados, com 64 partidas simuladas por tabuleiro. Aceita o primeiro que ficar a até 2,5 pontos percentuais da meta ou escolhe o mais próximo. A dificuldade pode variar entre blocos vizinhos. A porcentagem descreve a estratégia do simulador e não prevê a chance de vitória de cada pessoa.
 
-Geração roda em `Dispatchers.Default`, com média de 9 ms e pior caso medido de 152 ms, então
-não existe tela de carregamento. Os testes unitários pegam a solução que o solver encontrou e
-reexecutam ela nas fases 1 a 60, garantindo que continuam vencíveis a cada mudança.
+O teste de regressão reproduz as três soluções de cada nível de 1 a 9.999. A geração continua sob demanda além da grade inicial.
 
 ## Stack
 
 | Camada | Tecnologia |
 |--------|------------|
-| Linguagem | Kotlin 2.0 |
+| Linguagem | Kotlin 2.5 |
 | UI | Jetpack Compose (Compose Animation, navigation-compose) |
 | Arquitetura | MVVM (ViewModel + StateFlow) |
 | Persistência | DataStore (Preferences) |
 | Haptics | `VibrationEffect` (API 26+) com fallback legado |
 | Som | `SoundPool` (efeitos curtos, baixa latência) |
-| Build | Gradle 8.11 (Kotlin DSL), AGP 8.7, minSdk 24, targetSdk 35 |
+| Build | Gradle 9.9.1 (Kotlin DSL), AGP 9.5.1, minSdk 24, targetSdk 35 |
 
 ## Estrutura
 
@@ -90,13 +84,13 @@ app/src/main/java/com/br1ansouza/chromix/
 ├── data/        # GamePreferences (DataStore: nível, recorde, som, vibração)
 ├── domain/      # Modelos, regras e gerador de fases (puro Kotlin, testável na JVM)
 ├── ui/
-│   ├── home/    # Tela inicial: logo, listras do RS, botão Iniciar
+│   ├── home/    # Tela inicial: logo, nível atual e atualização pelo GitHub
 │   ├── game/    # Tabuleiro Canvas, animações (voo Bézier, shake, pulso, lift),
-│   │            # HUD, card de vitória, paleta com marcadores p/ daltonismo
+│   │            # HUD, vitória no pampa e porcas esmaltadas
 │   ├── levels/  # Grade de níveis (9999+ exibidos, geração sob demanda)
 │   ├── haptics/ # GameHaptics (seleção 10ms, válido 12ms, erro 30ms,
-│   │            # tubo completo 40ms, vitória em waveform duplo)
-│   ├── sound/   # GameSounds (click de seleção, chime de vitória)
+│   │            # pino completo 40ms, vitória em waveform duplo)
+│   ├── sound/   # GameSounds (soltura, rosca, encaixe, bloqueio e vitória)
 │   └── theme/   # Tema dark fixo com acentos da paleta RS
 └── viewmodel/   # GameViewModel (estado, undo, eventos)
 ```
@@ -106,7 +100,7 @@ nos testes. É onde vivem as regras de movimento, o gerador e o solver descritos
 
 ## Build
 
-Pré-requisitos: JDK 17+ e Android SDK (platform 35). Defina o caminho do SDK em `local.properties`:
+Pré-requisitos: JDK 17+ e Android SDK (platform 37). Defina o caminho do SDK em `local.properties`:
 
 ```properties
 sdk.dir=/caminho/para/android-sdk

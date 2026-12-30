@@ -1,6 +1,13 @@
 package com.br1ansouza.chromix.ui.game
 
-import android.os.Build
+import com.br1ansouza.chromix.ui.theme.rememberEntrance
+import com.br1ansouza.chromix.ui.theme.rise
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
@@ -9,22 +16,31 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import com.br1ansouza.chromix.ui.theme.pampa
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import com.br1ansouza.chromix.ui.theme.nightSky
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Undo
@@ -40,7 +56,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -61,14 +77,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.ImageLoader
-import coil.compose.AsyncImage
-import coil.decode.GifDecoder
-import coil.decode.ImageDecoderDecoder
 import com.br1ansouza.chromix.R
 import com.br1ansouza.chromix.domain.GameState
 import com.br1ansouza.chromix.ui.haptics.GameHaptics
-import com.br1ansouza.chromix.ui.sound.GameSounds
+import com.br1ansouza.chromix.ui.sound.rememberGameSounds
 import com.br1ansouza.chromix.viewmodel.GameViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -89,10 +101,7 @@ fun GameScreen(
     }
     val context = LocalContext.current
     val haptics = remember { GameHaptics(context) }
-    val sounds = remember { GameSounds(context) }
-    DisposableEffect(Unit) {
-        onDispose { sounds.release() }
-    }
+    val sounds = rememberGameSounds(state.soundEnabled)
 
     // (tubeId, seq) para reiniciar a animação de shake a cada movimento inválido.
     var shakeTrigger by remember { mutableStateOf<Pair<Int, Long>?>(null) }
@@ -103,11 +112,12 @@ fun GameScreen(
             val sound = viewModel.uiState.value?.soundEnabled == true
             when (event) {
                 is GameViewModel.GameEvent.TubeSelected -> {
-                    if (sound) sounds.ballSelected()
+                    if (sound) sounds.releaseNut()
                     if (vibrate) haptics.tubeSelected()
                 }
-                is GameViewModel.GameEvent.TubeDeselected -> if (sound) sounds.ballSelected()
+                is GameViewModel.GameEvent.TubeDeselected -> if (sound) sounds.seat()
                 is GameViewModel.GameEvent.InvalidMove -> {
+                    if (sound) sounds.invalidMove()
                     shakeTrigger = event.tubeId to ++seq
                     if (vibrate) haptics.invalidMove()
                 }
@@ -127,7 +137,7 @@ fun GameScreen(
     LaunchedEffect(state.gameState, state.levelNumber) {
         if (state.gameState == GameState.WON) {
             val flightMs = state.lastMove
-                ?.let { 220L + (it.count - 1) * 90L } ?: 0L
+                ?.let { flightDuration(it.count).toLong() } ?: 0L
             delay(flightMs + 650L)
             showWinOverlay = true
             if (viewModel.uiState.value?.soundEnabled == true) sounds.levelWon()
@@ -138,6 +148,7 @@ fun GameScreen(
     }
 
     // Reset com respiro: tabuleiro encolhe/some (120ms), regenera, volta (180ms).
+    val entrance = rememberEntrance(state.levelNumber)
     val scope = rememberCoroutineScope()
     val boardVisibility = remember { Animatable(1f) }
     val animatedReset: () -> Unit = {
@@ -151,17 +162,13 @@ fun GameScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(background)
-            .statusBarsPadding(),
+            .nightSky(),
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
             GameHud(
                 levelNumber = state.levelNumber,
-                canUndo = state.canUndo,
                 vibrationEnabled = state.vibrationEnabled,
                 soundEnabled = state.soundEnabled,
-                onUndo = viewModel::undo,
-                onReset = animatedReset,
                 onToggleVibration = viewModel::toggleVibration,
                 onAddExtraTube = viewModel::addExtraTube,
                 onToggleSound = viewModel::toggleSound,
@@ -173,7 +180,7 @@ fun GameScreen(
                 targetState = state.levelNumber,
                 animationSpec = tween(220),
                 label = "level-transition",
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).rise(entrance, 0.12f, 34f),
             ) { levelNumber ->
                 // O Crossfade mantém o tabuleiro antigo durante a transição;
                 // só o nível atual usa o estado vivo do ViewModel.
@@ -182,6 +189,8 @@ fun GameScreen(
                         state = state,
                         shakeTrigger = shakeTrigger,
                         onTubeTap = viewModel::onTubeTap,
+                        onThread = sounds::thread,
+                        onSeat = sounds::seat,
                         modifier = Modifier
                             .padding(start = 8.dp, end = 8.dp, top = 26.dp, bottom = 8.dp)
                             .graphicsLayer {
@@ -193,6 +202,12 @@ fun GameScreen(
                     )
                 }
             }
+            GameControls(
+                moveCount = state.moveCount,
+                canUndo = state.canUndo,
+                onUndo = viewModel::undo,
+                onReset = animatedReset,
+            )
         }
 
         // Aviso de beco sem saída: flutua sob o HUD, sem deslocar o tabuleiro.
@@ -202,6 +217,7 @@ fun GameScreen(
             exit = fadeOut(tween(150)),
             modifier = Modifier
                 .align(Alignment.TopCenter)
+                .safeDrawingPadding()
                 .padding(top = 64.dp),
         ) {
             Text(
@@ -236,11 +252,8 @@ fun GameScreen(
 @Composable
 private fun GameHud(
     levelNumber: Int,
-    canUndo: Boolean,
     vibrationEnabled: Boolean,
     soundEnabled: Boolean,
-    onUndo: () -> Unit,
-    onReset: () -> Unit,
     onToggleVibration: () -> Unit,
     onAddExtraTube: () -> Unit,
     onToggleSound: () -> Unit,
@@ -250,20 +263,25 @@ private fun GameHud(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = "Nível $levelNumber",
-            style = MaterialTheme.typography.titleLarge,
-            color = Color.White,
-            modifier = Modifier.clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onOpenHome,
-            ),
-        )
-        Spacer(modifier = Modifier.weight(1f))
+        Row(
+            Modifier.weight(1f).heightIn(min = 48.dp).clickable(onClick = onOpenHome),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                Icons.Filled.Home, "Início",
+                modifier = Modifier.padding(horizontal = 8.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                text = "Nível $levelNumber",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+            )
+        }
         IconButton(onClick = onToggleSound) {
             Icon(
                 imageVector = if (soundEnabled) {
@@ -272,16 +290,22 @@ private fun GameHud(
                     Icons.AutoMirrored.Filled.VolumeOff
                 },
                 contentDescription = if (soundEnabled) "Desativar som" else "Ativar som",
-                tint = if (soundEnabled) Color.White else Color.White.copy(alpha = 0.3f),
+                tint = if (soundEnabled) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.48f),
             )
         }
-        // Toque = toggle de vibração; segurar 3s = tubo extra (válvula de
-        // escape, 1 por fase). Box no lugar de IconButton pra controlar a
-        // duração do press na mão.
+        // Seis toques rápidos preservam a preferência inicial. Segurar 3s também funciona.
         Box(
             modifier = Modifier
                 .size(48.dp)
-                .pointerInput(Unit) {
+                .semantics {
+                    onClick {
+                        onToggleVibration()
+                        true
+                    }
+                }
+                .pointerInput(levelNumber) {
+                    var taps = 0
+                    var lastTap = 0L
                     var longPressFired = false
                     detectTapGestures(
                         onPress = {
@@ -289,10 +313,22 @@ private fun GameHud(
                             val released = withTimeoutOrNull(3_000L) { tryAwaitRelease() }
                             if (released == null) {
                                 longPressFired = true
+                                taps = 0
                                 onAddExtraTube()
                             }
                         },
-                        onTap = { if (!longPressFired) onToggleVibration() },
+                        onTap = {
+                            if (!longPressFired) {
+                                onToggleVibration()
+                                val now = android.os.SystemClock.uptimeMillis()
+                                taps = if (now - lastTap <= 450) taps + 1 else 1
+                                lastTap = now
+                                if (taps == 6) {
+                                    taps = 0
+                                    onAddExtraTube()
+                                }
+                            }
+                        },
                     )
                 },
             contentAlignment = Alignment.Center,
@@ -304,21 +340,7 @@ private fun GameHud(
                 } else {
                     "Ativar vibração"
                 },
-                tint = if (vibrationEnabled) Color.White else Color.White.copy(alpha = 0.3f),
-            )
-        }
-        IconButton(onClick = onUndo, enabled = canUndo) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.Undo,
-                contentDescription = "Desfazer",
-                tint = if (canUndo) Color.White else Color.White.copy(alpha = 0.3f),
-            )
-        }
-        IconButton(onClick = onReset) {
-            Icon(
-                imageVector = Icons.Filled.Refresh,
-                contentDescription = "Reiniciar fase",
-                tint = Color.White,
+                tint = if (vibrationEnabled) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.48f),
             )
         }
         IconButton(onClick = onOpenLevels) {
@@ -327,6 +349,46 @@ private fun GameHud(
                 contentDescription = "Escolher nível",
                 tint = Color.White,
             )
+        }
+    }
+}
+
+@Composable
+private fun GameControls(
+    moveCount: Int,
+    canUndo: Boolean,
+    onUndo: () -> Unit,
+    onReset: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(24.dp))
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = onUndo, enabled = canUndo) {
+            Icon(Icons.AutoMirrored.Filled.Undo, "Desfazer")
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                "$moveCount",
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                if (moveCount == 1) "jogada" else "jogadas",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
+        IconButton(onClick = onReset) {
+            Icon(Icons.Filled.Refresh, "Reiniciar fase")
         }
     }
 }
@@ -341,16 +403,21 @@ private fun WinOverlay(
 ) {
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(tween(220)) + scaleIn(initialScale = 0.85f, animationSpec = tween(220)),
-        exit = fadeOut(tween(150)) + scaleOut(targetScale = 0.9f, animationSpec = tween(150)),
+        enter = fadeIn(tween(420)),
+        exit = fadeOut(tween(180)),
     ) {
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.72f)),
-            contentAlignment = Alignment.Center,
+                .pampa(celebration = true)
+                .victorySky()
+                .pointerInput(Unit) { detectTapGestures { } }
+                .safeDrawingPadding(),
+            contentAlignment = Alignment.TopCenter,
         ) {
-            // Comemoração na moral gaúcha, estável por nível.
+            val reveal = rememberEntrance()
+            val sceneHeight = maxHeight
+            val compact = sceneHeight < 640.dp
             val exclamations = remember {
                 listOf(
                     "Bah, tri massa!",
@@ -370,16 +437,25 @@ private fun WinOverlay(
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
-                    .fillMaxWidth(0.84f)
-                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(24.dp))
-                    .border(
-                        width = 1.dp,
-                        color = Color.White.copy(alpha = 0.10f),
-                        shape = RoundedCornerShape(24.dp),
-                    )
-                    .padding(horizontal = 24.dp, vertical = 28.dp),
+                    .widthIn(max = 440.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 28.dp),
             ) {
-                // Listras da bandeira do RS coroando o card.
+                Box(
+                    Modifier.fillMaxWidth().heightIn(min = sceneHeight * 0.43f),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = exclamations[levelNumber % exclamations.size],
+                        style = MaterialTheme.typography.displaySmall,
+                        fontWeight = FontWeight.Black,
+                        color = Color(0xFFFFF2D5),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.rise(reveal, 0.10f, -32f).padding(vertical = 20.dp),
+                    )
+                }
+                Spacer(Modifier.height(sceneHeight * 0.17f))
                 Row {
                     listOf(
                         Color(0xFF00963F),
@@ -395,34 +471,29 @@ private fun WinOverlay(
                     }
                 }
                 Text(
-                    text = exclamations[levelNumber % exclamations.size],
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.secondary,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 16.dp),
-                )
-                Text(
                     text = "Nível $levelNumber concluído",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 8.dp),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.rise(reveal, 0.22f).padding(top = if (compact) 6.dp else 14.dp),
                 )
                 Text(
-                    text = "$moveCount movimentos",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White.copy(alpha = 0.6f),
-                    modifier = Modifier.padding(top = 4.dp),
+                    text = if (moveCount == 1) "1 jogada" else "$moveCount jogadas",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.padding(top = 2.dp),
                 )
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 24.dp),
+                        .rise(reveal, 0.34f)
+                        .padding(top = if (compact) 12.dp else 24.dp),
                 ) {
                     Button(
                         onClick = onNextLevel,
                         shape = RoundedCornerShape(24.dp),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                     ) {
                         Text(
                             text = "Próximo nível",
@@ -431,36 +502,32 @@ private fun WinOverlay(
                             modifier = Modifier.padding(vertical = 4.dp),
                         )
                     }
-                    // Chimarrão animado espiando na diagonal do canto do botão.
-                    val gifContext = LocalContext.current
-                    val gifLoader = remember {
-                        ImageLoader.Builder(gifContext)
-                            .components {
-                                if (Build.VERSION.SDK_INT >= 28) {
-                                    add(ImageDecoderDecoder.Factory())
-                                } else {
-                                    add(GifDecoder.Factory())
-                                }
-                            }
-                            .build()
+                    // Os dois quadros do GIF original (docs/mate.gif), 200 ms cada.
+                    // O primeiro já aparece com a vitória, mesmo sem animações no Android.
+                    val mate = rememberInfiniteTransition(label = "Chimarrão").animateFloat(
+                        0f, 2f,
+                        infiniteRepeatable(tween(400, easing = LinearEasing)),
+                        label = "Quadro da cuia",
+                    )
+                    val frame by remember(mate) {
+                        derivedStateOf { if (mate.value < 1f) R.drawable.mate_1 else R.drawable.mate_2 }
                     }
-                    AsyncImage(
-                        model = "android.resource://${gifContext.packageName}/${R.raw.mate}",
-                        imageLoader = gifLoader,
-                        contentDescription = null,
+                    Image(
+                        painter = painterResource(frame),
+                        contentDescription = "Chimarrão",
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .offset(x = 10.dp, y = 16.dp)
-                            .size(width = 42.dp, height = 64.dp)
+                            .size(width = 50.dp, height = 76.dp)
                             .rotate(14f)
                             .zIndex(1f),
                     )
                 }
                 TextButton(
                     onClick = onBackToLevels,
-                    modifier = Modifier.padding(top = 4.dp),
+                    modifier = Modifier.padding(top = 8.dp, bottom = if (compact) 4.dp else 20.dp),
                 ) {
-                    Text("Voltar aos níveis", color = Color.White.copy(alpha = 0.7f))
+                    Text("Voltar aos níveis", color = MaterialTheme.colorScheme.onSurface)
                 }
             }
         }

@@ -11,7 +11,7 @@ class LevelGeneratorTest {
 
     @Test
     fun `generation is deterministic per level number`() {
-        for (level in listOf(1, 7, 15, 30, 50)) {
+        for (level in listOf(1, 7, 15, 30, 50, 51, 60, 61, 80, 81, 100, 9999)) {
             assertEquals(LevelGenerator.generate(level), LevelGenerator.generate(level))
         }
     }
@@ -28,28 +28,53 @@ class LevelGeneratorTest {
             assertEquals(6, colorCount)
             assertEquals(2, emptyTubes)
         }
-        with(LevelGenerator.paramsFor(30, rng)) {
-            assertEquals(9, colorCount)
-            assertEquals(2, emptyTubes)
-            assertTrue(tubeCapacity in 4..5)
+        for (number in 24..200) {
+            val params = LevelGenerator.paramsFor(number, rng)
+            assertEquals(2, params.emptyTubes)
+            assertTrue(params.tubeCapacity in 4..6)
+            val width = when {
+                number < 48 -> 8
+                number < 96 -> 9
+                else -> 10
+            }
+            val relief = number >= 30 && number % 5 == 0
+            assertEquals(width - (if (relief) 1 else 0), params.colorCount + params.tubeCapacity - 4)
         }
-        with(LevelGenerator.paramsFor(60, rng)) {
-            assertEquals(12, colorCount)
-            assertEquals(2, emptyTubes)
-            assertTrue(tubeCapacity in 5..6)
-        }
-        // Viés de agrupamento cai com o nível até a mistura virar total.
         val bias1 = LevelGenerator.paramsFor(1, rng).runBias
-        val bias20 = LevelGenerator.paramsFor(20, rng).runBias
         val bias40 = LevelGenerator.paramsFor(40, rng).runBias
-        assertTrue(bias1 > bias20)
-        assertTrue(bias20 > bias40)
-        assertEquals(0.0, bias40, 1e-9)
+        val biasFinal = LevelGenerator.paramsFor(9999, rng).runBias
+        assertTrue(bias1 > bias40 && bias40 > biasFinal && biasFinal > 0)
+    }
+
+    @Test
+    fun `target drops every twenty levels after sixty`() {
+        var previous = 1.0
+        for (start in 61..9999 step 20) {
+            val rate = LevelGenerator.targetWinRate(start)
+            assertEquals(rate, LevelGenerator.targetWinRate(start + 19), 0.0)
+            assertTrue(rate < previous && rate >= 0.10)
+            previous = rate
+        }
+        assertEquals(0.45, LevelGenerator.targetWinRate(61), 0.0001)
+        assertEquals(0.24, LevelGenerator.targetWinRate(201), 0.0001)
+    }
+
+    @Test
+    fun `independent simulations show fewer wins as levels advance`() {
+        fun winRate(levels: IntRange) = levels.sumOf { number ->
+            val tubes = LevelGenerator.generate(number).tubes
+            Solver.countGreedyWins(tubes, Random(number + 123456), 100)
+        } / (levels.count() * 100.0)
+
+        val early = winRate(61..100)
+        val middle = winRate(161..200)
+        val late = winRate(9950..9999)
+        assertTrue("rates: $early, $middle, $late", early > middle && middle > late)
     }
 
     @Test
     fun `generated level has expected structure`() {
-        for (levelNumber in 1..40) {
+        for (levelNumber in 1..100) {
             val level = LevelGenerator.generate(levelNumber)
             assertEquals(level.colorCount + level.emptyTubes, level.tubes.size)
 
@@ -64,7 +89,7 @@ class LevelGeneratorTest {
 
     @Test
     fun `generated level is not already solved or trivial`() {
-        for (levelNumber in 1..40) {
+        for (levelNumber in 1..100) {
             val level = LevelGenerator.generate(levelNumber)
             assertFalse(GameRules.isWon(level.tubes))
             assertFalse(level.tubes.any { !it.isEmpty && it.isComplete })
@@ -73,7 +98,7 @@ class LevelGeneratorTest {
 
     @Test
     fun `no tube starts with a monochrome bottom of 3 or more`() {
-        for (levelNumber in 1..60) {
+        for (levelNumber in 1..100) {
             val level = LevelGenerator.generate(levelNumber)
             level.tubes.forEach { tube ->
                 if (tube.balls.size >= 3) {
@@ -88,7 +113,7 @@ class LevelGeneratorTest {
 
     @Test
     fun `boards respect the per-level mixing floor`() {
-        for (levelNumber in 1..60) {
+        for (levelNumber in 1..100) {
             val level = LevelGenerator.generate(levelNumber)
             val floor = LevelGenerator.paramsFor(levelNumber, Random(0)).minTransitionRatio
             val transitions = level.tubes.sumOf { tube ->
@@ -103,19 +128,24 @@ class LevelGeneratorTest {
     }
 
     @Test
-    fun `recorded solution solves every generated level with player move semantics`() {
-        for (levelNumber in 1..60) {
-            val (level, solution) = LevelGenerator.generateWithSolution(levelNumber)
-            var tubes = level.tubes
-            solution.forEachIndexed { index, move ->
-                val next = GameRules.applyGroupMove(tubes, move)
-                assertNotNull(
-                    "level $levelNumber: invalid solution move #$index ($move)",
-                    next
-                )
-                tubes = next!!.first
+    fun `three different first tubes lead to wins without an extra tube`() {
+        for (number in 1..9999) {
+            val generated = LevelGenerator.generateWithSolution(number)
+            val start = generated.level.tubes
+            assertEquals(2, start.count { it.isEmpty })
+            assertEquals(generated.solution, generated.openings.first())
+            val origins = generated.openings.map { it.first().fromTubeId }.toSet()
+            assertTrue("level $number: $origins", origins.size >= 3)
+
+            for (solution in generated.openings) {
+                var tubes = start
+                solution.forEachIndexed { index, move ->
+                    val next = GameRules.applyGroupMove(tubes, move)
+                    assertNotNull("level $number: invalid move #$index ($move)", next)
+                    tubes = next!!.first
+                }
+                assertTrue("level $number: solution did not win", GameRules.isWon(tubes))
             }
-            assertTrue("level $levelNumber: solution did not win", GameRules.isWon(tubes))
         }
     }
 }
