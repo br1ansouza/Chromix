@@ -11,7 +11,7 @@ class LevelGeneratorTest {
 
     @Test
     fun `generation is deterministic per level number`() {
-        for (level in listOf(1, 7, 15, 30, 50, 51, 100, 9999)) {
+        for (level in listOf(1, 7, 15, 30, 50, 51, 60, 61, 80, 81, 100, 9999)) {
             assertEquals(LevelGenerator.generate(level), LevelGenerator.generate(level))
         }
     }
@@ -44,6 +44,32 @@ class LevelGeneratorTest {
         val bias40 = LevelGenerator.paramsFor(40, rng).runBias
         val biasFinal = LevelGenerator.paramsFor(9999, rng).runBias
         assertTrue(bias1 > bias40 && bias40 > biasFinal && biasFinal > 0)
+    }
+
+    @Test
+    fun `target drops every twenty levels after sixty`() {
+        var previous = 1.0
+        for (start in 61..9999 step 20) {
+            val rate = LevelGenerator.targetWinRate(start)
+            assertEquals(rate, LevelGenerator.targetWinRate(start + 19), 0.0)
+            assertTrue(rate < previous && rate >= 0.10)
+            previous = rate
+        }
+        assertEquals(0.45, LevelGenerator.targetWinRate(61), 0.0001)
+        assertEquals(0.24, LevelGenerator.targetWinRate(201), 0.0001)
+    }
+
+    @Test
+    fun `independent simulations show fewer wins as levels advance`() {
+        fun winRate(levels: IntRange) = levels.sumOf { number ->
+            val tubes = LevelGenerator.generate(number).tubes
+            Solver.countGreedyWins(tubes, Random(number + 123456), 100)
+        } / (levels.count() * 100.0)
+
+        val early = winRate(61..100)
+        val middle = winRate(161..200)
+        val late = winRate(9950..9999)
+        assertTrue("rates: $early, $middle, $late", early > middle && middle > late)
     }
 
     @Test
