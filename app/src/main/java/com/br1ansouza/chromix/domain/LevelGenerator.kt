@@ -4,48 +4,21 @@ import kotlin.math.min
 import kotlin.random.Random
 
 /**
- * Geração procedural de fases, determinística por [Level.levelNumber] e
- * solucionável por construção.
- *
- * Estratégia: distribui TODAS as bolinhas aleatoriamente pelos tubos de cor
- * (mistura máxima) e valida com o [Solver] — que usa a mesma semântica de
- * movimento em grupo do jogador. Tabuleiros insolúveis ou fáceis demais são
- * rejeitados e regenerados com a próxima seed derivada (determinístico:
- * `Random(level * 1000 + attempt)`).
- *
- * (A estratégia anterior — embaralhar o estado resolvido com movimentos
- * inversos — tinha um vício estrutural: o movimento inverso só pode remover a
- * bolinha do topo se ela estiver sobre a mesma cor, então os fundos dos tubos
- * nunca eram desenterrados e as fases nasciam com a metade de baixo já
- * resolvida.)
- *
- * Dois tubos vazios sempre: com tabuleiro bem misturado, um único tubo vazio
- * torna a fase quase sempre impossível (medido: 0/30 solváveis). A dificuldade
- * vem da contagem de cores, da capacidade e da mistura total.
+ * Gera tabuleiros determinísticos com várias aberturas vencedoras.
+ * O teste usa apenas os dois tubos vazios normais, sem desfazer movimentos.
  */
 object LevelGenerator {
 
-    const val MAX_COLORS = 12
+    const val MAX_COLORS = 10
     private const val EMPTY_TUBES = 2
 
     data class LevelParams(
         val colorCount: Int,
         val emptyTubes: Int,
         val tubeCapacity: Int,
-        /**
-         * Probabilidade de estender uma sequência de mesma cor ao montar o
-         * embaralhamento (teto de 3 seguidas). Alto nos níveis baixos = grupos
-         * prontos = fase amigável; cai a zero por volta do nível 40, quando a
-         * mistura vira total. É o knob contínuo da dificuldade entre os saltos
-         * de cor/capacidade.
-         */
+        /** Chance de prolongar um grupo até três bolinhas durante a mistura. */
         val runBias: Double,
-        /**
-         * Piso de mistura (transições de cor adjacentes / máximo possível):
-         * descarta embaralhamentos degenerados. Cresce com o nível junto com a
-         * queda do [runBias]; fica sempre folgado abaixo da mistura esperada
-         * para o viés do nível, senão a regeneração entraria em loop.
-         */
+        /** Fração mínima das posições vizinhas que devem ter cores diferentes. */
         val minTransitionRatio: Double,
     )
 
@@ -53,17 +26,28 @@ object LevelGenerator {
         val level: Level,
         /** Sequência de movimentos EM GRUPO que resolve a fase, na ordem de execução. */
         val solution: List<Move>,
+        internal val openings: List<List<Move>> = listOf(solution),
     )
 
     fun paramsFor(levelNumber: Int, rng: Random): LevelParams {
-        val colorCount = min(4 + levelNumber / 6, MAX_COLORS)
-        val tubeCapacity = when {
-            levelNumber < 21 -> 4
-            levelNumber < 41 -> 4 + rng.nextInt(2)  // 4–5
-            else -> 5 + rng.nextInt(2)              // 5–6
+        // Aumentar a altura esconde mais cores. Compensamos com menos tubos
+        // cheios, sem somar dois saltos de dificuldade na mesma fase.
+        val width = when {
+            levelNumber < 24 -> 4 + levelNumber / 6
+            levelNumber < 48 -> 8
+            levelNumber < 96 -> 9
+            else -> MAX_COLORS
         }
-        val runBias = (0.6 - levelNumber * 0.015).coerceAtLeast(0.0)
-        val minTransitionRatio = min(0.35 + levelNumber * 0.01, 0.6)
+        val tubeCapacity = when {
+            levelNumber < 32 -> 4
+            levelNumber < 72 -> rng.nextInt(4, 6)
+            else -> rng.nextInt(4, 7)
+        }
+        // Um respiro a cada cinco fases, inclusive depois de atingir o teto.
+        val relief = levelNumber >= 30 && levelNumber % 5 == 0
+        val colorCount = width - (tubeCapacity - 4) - if (relief) 1 else 0
+        val runBias = (0.6 - levelNumber * 0.004).coerceAtLeast(0.28)
+        val minTransitionRatio = min(0.35 + levelNumber * 0.004, 0.55)
         return LevelParams(colorCount, EMPTY_TUBES, tubeCapacity, runBias, minTransitionRatio)
     }
 
@@ -97,7 +81,8 @@ object LevelGenerator {
         }
 
         if (isTrivial(tubes, params)) return null
-        val solution = Solver.solve(tubes) ?: return null
+        val openings = Solver.easySolutions(tubes, rng, required = 3)
+        if (openings.isEmpty()) return null
 
         val level = Level(
             levelNumber = levelNumber,
@@ -106,7 +91,7 @@ object LevelGenerator {
             emptyTubes = params.emptyTubes,
             tubeCapacity = params.tubeCapacity,
         )
-        return GeneratedLevel(level, solution)
+        return GeneratedLevel(level, openings.first(), openings)
     }
 
     /**

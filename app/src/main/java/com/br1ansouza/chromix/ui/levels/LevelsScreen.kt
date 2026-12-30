@@ -1,47 +1,37 @@
 package com.br1ansouza.chromix.ui.levels
 
+import com.br1ansouza.chromix.ui.theme.rememberEntrance
+import com.br1ansouza.chromix.ui.theme.rise
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.br1ansouza.chromix.ui.theme.nightSky
+import kotlinx.coroutines.launch
 
-// As fases são procedurais e infinitas; a grade mostra um horizonte generoso
-// para deixar isso claro (os bloqueados seguem inacessíveis até desbloquear).
 private const val MIN_GRID_LEVELS = 9999
 private const val LOOKAHEAD_LEVELS = 100
 
-/**
- * Grade de níveis: concluídos com check, atual destacado, futuros bloqueados
- * (progressão linear). A lista cresce sob demanda conforme o recorde avança —
- * as fases são procedurais, então só o número importa.
- */
 @Composable
 fun LevelsScreen(
     currentLevel: Int,
@@ -49,49 +39,46 @@ fun LevelsScreen(
     onLevelSelected: (Int) -> Unit,
     onBack: () -> Unit,
 ) {
-    val levels = remember(bestLevelReached) {
-        (1..maxOf(bestLevelReached + LOOKAHEAD_LEVELS, MIN_GRID_LEVELS)).toList()
-    }
     val gridState = rememberLazyGridState(
-        initialFirstVisibleItemIndex = (currentLevel - 1).coerceAtLeast(0)
+        initialFirstVisibleItemIndex = (currentLevel - 1).coerceAtLeast(0),
     )
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .statusBarsPadding(),
-    ) {
+    val entrance = rememberEntrance()
+    val scope = rememberCoroutineScope()
+    Column(Modifier.fillMaxSize().nightSky().safeDrawingPadding()) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Voltar ao jogo",
-                    tint = Color.White,
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+            }
+            Column(Modifier.weight(1f)) {
+                Text("Níveis", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                val completed = bestLevelReached - 1
+                Text(
+                    if (completed == 1) "1 concluído" else "$completed concluídos",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Text(
-                text = "Níveis",
-                style = MaterialTheme.typography.titleLarge,
-                color = Color.White,
-            )
+            TextButton(onClick = {
+                scope.launch { gridState.scrollToItem(bestLevelReached - 1) }
+            }) {
+                Text("Ir ao $bestLevelReached")
+            }
         }
-
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 68.dp),
             state = gridState,
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
+            contentPadding = PaddingValues(16.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
-            items(levels, key = { it }) { level ->
+            items(count = maxOf(bestLevelReached + LOOKAHEAD_LEVELS, MIN_GRID_LEVELS)) { index ->
+                val level = index + 1
                 LevelCell(
+                    modifier = Modifier.rise(entrance, (index - currentLevel + 1).coerceIn(0, 20) * 0.017f),
                     level = level,
                     isCompleted = level < bestLevelReached,
                     isCurrent = level == currentLevel,
@@ -105,43 +92,57 @@ fun LevelsScreen(
 
 @Composable
 private fun LevelCell(
+    modifier: Modifier,
     level: Int,
     isCompleted: Boolean,
     isCurrent: Boolean,
     isUnlocked: Boolean,
     onClick: () -> Unit,
 ) {
-    val primary = MaterialTheme.colorScheme.primary
+    val colors = MaterialTheme.colorScheme
     val background = when {
-        isCompleted -> primary.copy(alpha = 0.22f)
-        isUnlocked -> Color.White.copy(alpha = 0.08f)
-        else -> Color.White.copy(alpha = 0.03f)
+        isCurrent -> colors.primary
+        isCompleted -> colors.primary.copy(alpha = 0.10f)
+        else -> Color.White.copy(alpha = 0.045f)
     }
-    val borderColor = if (isCurrent) primary else Color.Transparent
-    val contentAlpha = if (isUnlocked) 1f else 0.35f
-
-    Box(
-        modifier = Modifier
-            .aspectRatio(1f)
-            .background(background, RoundedCornerShape(14.dp))
-            .border(2.dp, borderColor, RoundedCornerShape(14.dp))
-            .then(if (isUnlocked) Modifier.clickable(onClick = onClick) else Modifier),
-        contentAlignment = Alignment.Center,
+    val ink = when {
+        isCurrent -> colors.onPrimary
+        isCompleted -> colors.primary
+        isUnlocked -> colors.secondary
+        else -> colors.onSurfaceVariant.copy(alpha = 0.75f)
+    }
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        modifier = modifier
+            .defaultMinSize(minHeight = 68.dp)
+            .clip(shape)
+            .background(background)
+            .border(1.dp, if (isUnlocked) ink.copy(alpha = 0.48f) else Color.Transparent, shape)
+            .clickable(enabled = isUnlocked, onClick = onClick)
+            .semantics { if (isCurrent) stateDescription = "Nível atual" }
+            .padding(vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = "$level",
-                style = MaterialTheme.typography.titleMedium,
-                color = Color.White.copy(alpha = contentAlpha),
-            )
-            if (isCompleted) {
-                Icon(
-                    imageVector = Icons.Filled.Check,
-                    contentDescription = "Concluído",
-                    tint = primary,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
-        }
+        Text(
+            "$level",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = if (isUnlocked) FontWeight.Bold else FontWeight.Normal,
+            color = ink,
+        )
+        Icon(
+            imageVector = when {
+                isCompleted -> Icons.Filled.Check
+                isUnlocked -> Icons.Filled.PlayArrow
+                else -> Icons.Filled.Lock
+            },
+            contentDescription = when {
+                isCompleted -> "Concluído"
+                isUnlocked -> "Disponível"
+                else -> "Bloqueado"
+            },
+            tint = ink,
+            modifier = Modifier.size(15.dp),
+        )
     }
 }

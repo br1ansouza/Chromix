@@ -139,7 +139,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun undo() {
         val state = _uiState.value ?: return
-        val previous = undoStack.removeLastOrNull() ?: return
+        val snapshot = undoStack.removeLastOrNull() ?: return
+        // Um estado anterior ao desbloqueio não tinha o tubo extra.
+        val previous = if (state.extraTubeAdded && snapshot.size < state.tubes.size) {
+            snapshot + state.tubes.last().copy(balls = emptyList())
+        } else snapshot
         _uiState.value = state.copy(
             tubes = previous,
             selectedTubeId = null,
@@ -162,12 +166,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 tubes.any { to -> GameRules.canMove(from, to) }
         }
 
-    /**
-     * Válvula de escape (long-press no botão de vibração): adiciona um tubo
-     * vazio extra, uma vez por fase. Não entra na pilha de undo — desfazer além
-     * do ponto da adição remove o tubo junto com o estado antigo, o que é
-     * consistente (o estado restaurado nunca teve o tubo).
-     */
+    /** Adiciona um único tubo vazio até o próximo reinício ou troca de fase. */
     fun addExtraTube() {
         val state = _uiState.value ?: return
         if (state.gameState == GameState.WON || state.extraTubeAdded) return

@@ -20,8 +20,7 @@ object GameRules {
 
     /**
      * Aplica o movimento de UMA bolinha e retorna a nova lista de tubos, ou
-     * null se inválido. Base das provas de solvabilidade (a solução gravada
-     * pelo gerador é em movimentos unitários).
+     * null se inválido. Usado para executar movimentos em grupo.
      */
     fun applyMove(tubes: List<Tube>, move: Move): List<Tube>? {
         val from = tubes.firstOrNull { it.id == move.fromTubeId } ?: return null
@@ -45,9 +44,12 @@ object GameRules {
      */
     fun groupMoveSize(from: Tube, to: Tube): Int {
         if (!canMove(from, to)) return 0
-        val topColor = from.topBall!!.colorId
-        val run = from.balls.reversed().takeWhile { it.colorId == topColor }.count()
-        return minOf(run, to.capacity - to.balls.size)
+        return minOf(topGroupSize(from), to.capacity - to.balls.size)
+    }
+
+    internal fun topGroupSize(tube: Tube): Int {
+        val top = tube.topBall ?: return 0
+        return tube.balls.lastIndex - tube.balls.indexOfLast { it != top }
     }
 
     /**
