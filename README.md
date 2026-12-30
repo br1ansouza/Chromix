@@ -59,6 +59,10 @@ Uma fase só entra no jogo quando **três pinos de origem diferentes** permitem 
 
 A capacidade começa em quatro porcas. A partir do nível 32, pode chegar a cinco e, a partir do 72, a seis. Cada espaço adicional reduz em uma a quantidade de cores. Assim, pinos de quatro, cinco e seis porcas têm no máximo dez, nove e oito cores, respectivamente.
 
+Os tabuleiros dos níveis 1 a 60 foram preservados. A partir do 61, a meta de vitórias do simulador cai a cada 20 níveis. Começa em 45%, perde três pontos percentuais por bloco até chegar a 24% no nível 201 e depois diminui mais devagar.
+
+O gerador compara até seis tabuleiros já validados, com 64 partidas simuladas por tabuleiro. Aceita o primeiro que ficar a até 2,5 pontos percentuais da meta ou escolhe o mais próximo. A dificuldade pode variar entre blocos vizinhos. A porcentagem descreve a estratégia do simulador e não prevê a chance de vitória de cada pessoa.
+
 O teste de regressão reproduz as três soluções de cada nível de 1 a 9.999. A geração continua sob demanda além da grade inicial.
 
 ## Stack

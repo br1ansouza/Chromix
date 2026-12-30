@@ -39,6 +39,20 @@ object Solver {
         return emptyList()
     }
 
+    /** Partidas independentes, sorteando também a primeira origem. */
+    internal fun countGreedyWins(tubes: List<Tube>, rng: Random, trials: Int): Int {
+        var wins = 0
+        repeat(trials) {
+            var state = tubes
+            while (!GameRules.isWon(state)) {
+                val move = greedyMove(state, rng) ?: break
+                state = GameRules.applyGroupMove(state, move)!!.first
+            }
+            if (GameRules.isWon(state)) wins++
+        }
+        return wins
+    }
+
     /**
      * Junta grupos inteiros sem enterrar um tubo puro em outro misturado.
      * Se não der, usa um vazio. Cada jogada diminui o número de grupos ou

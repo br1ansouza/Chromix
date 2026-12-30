@@ -1,5 +1,6 @@
 package com.br1ansouza.chromix.domain
 
+import kotlin.math.abs
 import kotlin.math.min
 import kotlin.random.Random
 
@@ -53,14 +54,47 @@ object LevelGenerator {
 
     fun generate(levelNumber: Int): Level = generateWithSolution(levelNumber).level
 
+    private const val PRESERVED_LEVELS = 60
+    private const val TRIALS = 64
+    private const val CANDIDATES = 6
+
+    // Três pontos percentuais por bloco no início, depois a queda desacelera.
+    internal fun targetWinRate(levelNumber: Int): Double {
+        val block = (levelNumber - PRESERVED_LEVELS - 1).coerceAtLeast(0) / 20
+        return when {
+            block < 7 -> 0.45 - block * 0.03
+            block < 27 -> 0.24 - (block - 7) * 0.005
+            else -> 0.10 + 0.04 / (1 + (block - 27) / 50.0)
+        }
+    }
+
     fun generateWithSolution(levelNumber: Int): GeneratedLevel {
         var attempt = 0
-        while (true) {
-            val rng = Random(levelNumber.toLong() * 1_000 + attempt)
-            val candidate = tryGenerate(levelNumber, rng)
-            if (candidate != null) return candidate
-            attempt++
+        fun nextSolvable(): GeneratedLevel {
+            while (true) {
+                val rng = Random(levelNumber.toLong() * 1_000 + attempt++)
+                tryGenerate(levelNumber, rng)?.let { return it }
+            }
         }
+        if (levelNumber <= PRESERVED_LEVELS) return nextSolvable()
+
+        // Amostra limitada de fases já validadas. Uma meta difícil de atingir
+        // nunca bloqueia a geração. O sorteio da avaliação não altera a mistura.
+        val target = targetWinRate(levelNumber)
+        val rng = Random(-levelNumber)
+        var best: GeneratedLevel? = null
+        var bestDistance = Double.MAX_VALUE
+        repeat(CANDIDATES) {
+            val candidate = nextSolvable()
+            val wins = Solver.countGreedyWins(candidate.level.tubes, rng, TRIALS)
+            val distance = abs(wins.toDouble() / TRIALS - target)
+            if (distance <= 0.025) return candidate
+            if (distance < bestDistance) {
+                best = candidate
+                bestDistance = distance
+            }
+        }
+        return checkNotNull(best)
     }
 
     private fun tryGenerate(levelNumber: Int, rng: Random): GeneratedLevel? {
